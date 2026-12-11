@@ -17,7 +17,7 @@
 
 // ----------------------------------------------------------------------------
 // [L1] 文件：main.cpp
-// 模块：PolyCalc · 一元多项式运算器（数据结构课程设计）
+// 模块：PolyCalc demo · 一元多项式运算器（数据结构课程设计）
 // 语言/标准：C++17；编译器：MSVC 或 MinGW g++ 均可。
 // 界面：Win32 API 原生窗口，零第三方依赖。
 //
@@ -1091,7 +1091,8 @@ enum {
     IDC_CLEAR,          // “清空”按钮
     IDC_OUT,            // 结果输出框（只读多行）
     IDC_STATUS,         // 状态栏文本（底部一行）
-    IDC_HINT            // 右上角提示文字
+    IDC_HINT,           // 右上角提示文字
+    IDC_AUTHOR          // 右下角作者标识
 };
 
 // ============================================================================
@@ -1377,7 +1378,10 @@ void onCreate(HWND hwnd) {
     // 状态栏
     // [L4] 底部一行 STATIC，专门显示提示/错误；颜色由 WM_CTLCOLORSTATIC 控制。
     g_hStatus = makeChild(hwnd, L"STATIC", L"", SS_LEFT, 0,
-                          S(18), S(604), S(844), S(24), IDC_STATUS);
+                          S(18), S(604), S(700), S(24), IDC_STATUS);
+    // [L4] 右下角作者标识，灰色右对齐，不干扰主要信息。
+    makeChild(hwnd, L"STATIC", L"github@spinner-bot", SS_RIGHT, 0,
+              S(718), S(604), S(144), S(24), IDC_AUTHOR);
 
     // 初始示例：P 中故意写了两个 x^2 项，演示自动合并同类项
     // [L4] P 初始含两个 x^2，启动即可看到“3x^2 与 x^2 合并成 4x^2”。
@@ -1441,6 +1445,20 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         // [L4] reinterpret_cast：把消息参数中的数值位重新解释成指针/句柄类型。
         HDC hdc  = reinterpret_cast<HDC>(wParam);
         HWND hctl = reinterpret_cast<HWND>(lParam);
+
+        // [L4] 只读 EDIT 控件也会发 WM_CTLCOLORSTATIC（而不是 WM_CTLCOLOREDIT）。
+        //      若对它使用 TRANSPARENT 背景，拖动右侧滚动条时编辑框不会擦除旧文字，
+        //      屏幕上就会出现“重影”。因此按控件类名区分：
+        //        EDIT   → 不透明白底 + 白色画刷；
+        //        STATIC → 保持透明背景，与窗口浅灰底色融合。
+        wchar_t cls[16] = {};
+        GetClassNameW(hctl, cls, 16);
+        if (wcscmp(cls, L"Edit") == 0) {
+            SetBkMode(hdc, OPAQUE);
+            SetBkColor(hdc, RGB(255, 255, 255));
+            return reinterpret_cast<LRESULT>(GetStockObject(WHITE_BRUSH));
+        }
+
         // [L4] 文字背景透明，避免覆盖窗口的浅灰背景。
         SetBkMode(hdc, TRANSPARENT);
 
@@ -1450,6 +1468,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             SetTextColor(hdc, g_statusColor);
         else if (id == IDC_HINT)
             SetTextColor(hdc, RGB(120, 124, 130));
+        else if (id == IDC_AUTHOR)
+            SetTextColor(hdc, RGB(130, 134, 140));
 
         // [L4] 返回背景画刷，控件背景与窗口背景保持一致。
         return reinterpret_cast<LRESULT>(g_hBgBrush);
@@ -1535,7 +1555,10 @@ int RunApp(HINSTANCE hInstance, int nCmdShow) {
     // ========================================================================
     // [L4] 去掉可缩放边框与最大化按钮：固定尺寸布局，避免控件错位。
     //      ~WS_THICKFRAME 去掉可拖动边，~WS_MAXIMIZEBOX 去掉最大化按钮。
-    const DWORD style = WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX;
+    // [L4] WS_CLIPCHILDREN / WS_CLIPSIBLINGS：父窗口与子控件相互裁剪，
+    //      滚动只读编辑框时不会把旧内容画到相邻区域，进一步避免重影。
+    const DWORD style = (WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX) |
+                        WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
 
     // [L4] 客户区设计为 880×640，AdjustWindowRectEx 加上标题栏/边框得到真实窗口尺寸。
     RECT rc = {0, 0, S(880), S(640)};
@@ -1551,7 +1574,7 @@ int RunApp(HINSTANCE hInstance, int nCmdShow) {
 
     // [L4] 创建主窗口：类名 + 标题 + 样式 + 居中位置 + 尺寸；WS_VISIBLE 创建即可见。
     HWND hwnd = CreateWindowExW(0, L"PolyCalcWindow",
-                                L"一元多项式运算器（数据结构课程设计）",
+                                L"PolyCalc demo",
                                 style | WS_VISIBLE, winX, winY, winW, winH,
                                 nullptr, nullptr, hInstance, nullptr);
     // [L4] 创建失败返回 0，直接结束。
