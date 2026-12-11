@@ -432,10 +432,12 @@ static HWND ensureApp() {
     for (int i = 0; i < 50; ++i) {
         if (findChildById(app, APP_P) && findChildById(app, APP_Q) &&
             findChildById(app, APP_OUT)) {
-            // 只在第一次找到时把主程序提到前台，避免自动模式每组都抢焦点。
+            // 只在第一次找到时把主程序提到最上层，但不抢焦点（NOACTIVATE），
+            // 避免自动模式运行时打断用户在其他窗口上的操作。
             if (!g_appFront) {
                 ShowWindow(app, SW_RESTORE);
-                SetForegroundWindow(app);
+                SetWindowPos(app, HWND_TOP, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 g_appFront = true;
             }
             return app;
@@ -709,6 +711,9 @@ static void onCreate(HWND hwnd) {
                        WS_EX_CLIENTEDGE, S(14), S(148), S(770), S(330), IDC_LOG);
     SendMessageW(g_hLog, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                  MAKELPARAM(S(6), S(6)));
+    // [L4] 大批量演示时日志会累积上千组结果，编辑框默认约 32K 字符上限会截断；
+    //      传 0 表示使用多行编辑框允许的最大长度（约 4G 字符），够 1000 组使用。
+    SendMessageW(g_hLog, EM_SETLIMITTEXT, 0, 0);
 
     // 第五行：状态栏 + 作者标识
     g_hStatus = makeChild(hwnd, L"STATIC", L"", SS_LEFT, 0,
@@ -716,8 +721,10 @@ static void onCreate(HWND hwnd) {
     makeChild(hwnd, L"STATIC", L"github@spinner-bot", SS_RIGHT, 0,
               S(640), S(488), S(144), S(24), IDC_AUTHOR);
 
-    // 默认数据文件：exe 同目录下的 演示数据.txt
-    g_dataPath = exeDir() + L"\\演示数据.txt";
+    // 默认数据文件与结果文件：均放在 exe 同目录。
+    const std::wstring dir = exeDir();
+    g_dataPath   = dir + L"\\演示数据.txt";
+    g_resultPath = dir + L"\\批量结果.txt";
     SetWindowTextW(g_hPath, g_dataPath.c_str());
     loadDataFile();
 }
