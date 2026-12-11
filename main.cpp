@@ -1374,6 +1374,10 @@ void onCreate(HWND hwnd) {
     // [L4] EM_SETMARGINS 给输出框留内边距；MAKELPARAM 把左右边距打包成一个 LPARAM。
     SendMessageW(g_hOut, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                  MAKELPARAM(S(8), S(8)));
+    // [L4] 极限压力用例的 P、Q 各上千项，乘积结果更大，总文本可能超过
+    //      编辑框默认 32K 字符上限；传 0 表示使用多行 EDIT 允许的最大长度，
+    //      避免大结果被截断。
+    SendMessageW(g_hOut, EM_SETLIMITTEXT, 0, 0);
 
     // 状态栏
     // [L4] 底部一行 STATIC，专门显示提示/错误；颜色由 WM_CTLCOLORSTATIC 控制。
