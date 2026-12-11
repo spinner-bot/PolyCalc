@@ -370,7 +370,8 @@ enum {
     IDC_CLEAR,
     IDC_OUT,
     IDC_STATUS,
-    IDC_HINT
+    IDC_HINT,
+    IDC_AUTHOR
 };
 
 HWND     g_hP      = nullptr;
@@ -539,7 +540,9 @@ void onCreate(HWND hwnd) {
                  MAKELPARAM(S(8), S(8)));
 
     g_hStatus = makeChild(hwnd, L"STATIC", L"", SS_LEFT, 0,
-                          S(18), S(604), S(844), S(24), IDC_STATUS);
+                          S(18), S(604), S(700), S(24), IDC_STATUS);
+    makeChild(hwnd, L"STATIC", L"github@spinner-bot", SS_RIGHT, 0,
+              S(718), S(604), S(144), S(24), IDC_AUTHOR);
 
     SetWindowTextW(g_hP, L"3x^2 - 2x + 1 + x^2");
     SetWindowTextW(g_hQ, L"x - 1");
@@ -564,6 +567,15 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     case WM_CTLCOLORSTATIC: {
         HDC hdc  = reinterpret_cast<HDC>(wParam);
         HWND hctl = reinterpret_cast<HWND>(lParam);
+
+        wchar_t cls[16] = {};
+        GetClassNameW(hctl, cls, 16);
+        if (wcscmp(cls, L"Edit") == 0) {
+            SetBkMode(hdc, OPAQUE);
+            SetBkColor(hdc, RGB(255, 255, 255));
+            return reinterpret_cast<LRESULT>(GetStockObject(WHITE_BRUSH));
+        }
+
         SetBkMode(hdc, TRANSPARENT);
 
         const int id = GetDlgCtrlID(hctl);
@@ -571,6 +583,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             SetTextColor(hdc, g_statusColor);
         else if (id == IDC_HINT)
             SetTextColor(hdc, RGB(120, 124, 130));
+        else if (id == IDC_AUTHOR)
+            SetTextColor(hdc, RGB(130, 134, 140));
 
         return reinterpret_cast<LRESULT>(g_hBgBrush);
     }
@@ -606,7 +620,8 @@ int RunApp(HINSTANCE hInstance, int nCmdShow) {
     wc.lpszClassName = L"PolyCalcWindow";
     if (!RegisterClassW(&wc)) return 0;
 
-    const DWORD style = WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX;
+    const DWORD style = (WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX) |
+                        WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
 
     RECT rc = {0, 0, S(880), S(640)};
     AdjustWindowRectEx(&rc, style, FALSE, 0);
@@ -619,7 +634,7 @@ int RunApp(HINSTANCE hInstance, int nCmdShow) {
     const int winY = wa.top  + ((wa.bottom - wa.top) - winH) / 2;
 
     HWND hwnd = CreateWindowExW(0, L"PolyCalcWindow",
-                                L"一元多项式运算器（数据结构课程设计）",
+                                L"PolyCalc demo",
                                 style | WS_VISIBLE, winX, winY, winW, winH,
                                 nullptr, nullptr, hInstance, nullptr);
     if (!hwnd) return 0;
