@@ -9,7 +9,7 @@ rem    batch build         : build only
 rem    batch rebuild       : force rebuild
 rem ============================================================
 
-set "EXE=import_demo.exe"
+set "EXE=PolyCalc demo.exe"
 set "MODE=%~1"
 
 if /i "%MODE%"=="build"   goto build
@@ -40,12 +40,12 @@ goto build_gpp
 
 :build_msvc
 call "%VSDEVCMD%" -arch=x64 -host_arch=x64 >nul 2>nul
-cl /nologo /EHsc /std:c++17 /utf-8 /O2 import_demo.cpp /link /SUBSYSTEM:WINDOWS /OUT:%EXE%
+cl /nologo /EHsc /std:c++17 /utf-8 /O2 import_demo.cpp /link /SUBSYSTEM:WINDOWS "/OUT:%EXE%"
 if errorlevel 1 goto build_failed
 goto afterbuild
 
 :build_gpp
-g++ -std=c++17 -O2 import_demo.cpp -o %EXE% -mwindows -luser32 -lcomdlg32
+g++ -std=c++17 -O2 import_demo.cpp -o "%EXE%" -mwindows -luser32 -lcomdlg32
 if errorlevel 1 goto build_failed
 goto afterbuild
 
