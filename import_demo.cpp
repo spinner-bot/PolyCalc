@@ -1,6 +1,6 @@
-// ============================================================================
+﻿// ============================================================================
 // [L1] 文件：import_demo.cpp
-// 模块：PolyCalc 演示控制器（外部驱动工具，完全独立于主程序）
+// 模块：PolyCalc demo（外部演示控制器，完全独立于主程序）
 // ----------------------------------------------------------------------------
 // 职责：
 //   读取“演示数据.txt”中的一组组 (P, Q, 运算)，把 P、Q 通过 Windows 窗口消息
@@ -79,7 +79,7 @@ enum {
     IDC_FILE_PATH = 2001,
     IDC_BROWSE, IDC_RELOAD, IDC_AUTO, IDC_INTERVAL,
     IDC_NEXT, IDC_RESET, IDC_LAUNCH,
-    IDC_PROGRESS, IDC_LOG, IDC_STATUS
+    IDC_PROGRESS, IDC_LOG, IDC_STATUS, IDC_AUTHOR
 };
 
 // [L2] 控制器全局状态。
@@ -704,14 +704,17 @@ static void onCreate(HWND hwnd) {
     makeChild(hwnd, L"STATIC", L"执行日志：", SS_LEFT, 0,
               S(14), S(122), S(120), S(24), 0);
     g_hLog = makeChild(hwnd, L"EDIT", L"",
-                       ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL | ES_READONLY | ES_LEFT,
+                       ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL | WS_CLIPSIBLINGS |
+                       ES_READONLY | ES_LEFT,
                        WS_EX_CLIENTEDGE, S(14), S(148), S(770), S(330), IDC_LOG);
     SendMessageW(g_hLog, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                  MAKELPARAM(S(6), S(6)));
 
-    // 第五行：状态栏
+    // 第五行：状态栏 + 作者标识
     g_hStatus = makeChild(hwnd, L"STATIC", L"", SS_LEFT, 0,
-                          S(14), S(488), S(770), S(24), IDC_STATUS);
+                          S(14), S(488), S(620), S(24), IDC_STATUS);
+    makeChild(hwnd, L"STATIC", L"github@spinner-bot", SS_RIGHT, 0,
+              S(640), S(488), S(144), S(24), IDC_AUTHOR);
 
     // 默认数据文件：exe 同目录下的 演示数据.txt
     g_dataPath = exeDir() + L"\\演示数据.txt";
@@ -804,10 +807,23 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
     case WM_CTLCOLORSTATIC: {
         HDC hdc = reinterpret_cast<HDC>(wParam);
-        SetBkMode(hdc, TRANSPARENT);
         HWND hctl = reinterpret_cast<HWND>(lParam);
+
+        // [L4] 只读 EDIT 控件也会发 WM_CTLCOLORSTATIC（而不是 WM_CTLCOLOREDIT）。
+        //      若对它使用 TRANSPARENT 背景，滚动条拖动时编辑框不擦除旧文字，会出现重影。
+        //      因此这里按控件类名区分：EDIT 用不透明白色背景，STATIC 才用透明背景。
+        wchar_t cls[16] = {};
+        GetClassNameW(hctl, cls, 16);
+        if (wcscmp(cls, L"Edit") == 0) {
+            SetBkMode(hdc, OPAQUE);
+            SetBkColor(hdc, RGB(255, 255, 255));
+            return reinterpret_cast<LRESULT>(GetStockObject(WHITE_BRUSH));
+        }
+
+        SetBkMode(hdc, TRANSPARENT);
         if (GetDlgCtrlID(hctl) == IDC_STATUS) SetTextColor(hdc, g_statusColor);
         else if (GetDlgCtrlID(hctl) == IDC_PROGRESS) SetTextColor(hdc, RGB(60, 70, 90));
+        else if (GetDlgCtrlID(hctl) == IDC_AUTHOR) SetTextColor(hdc, RGB(130, 134, 140));
         return reinterpret_cast<LRESULT>(g_hBg);
     }
 
@@ -840,7 +856,10 @@ static int RunApp(HINSTANCE hInstance, int nCmdShow) {
     wc.lpszClassName = L"PolyCalcDemoController";
     if (!RegisterClassW(&wc)) return 0;
 
-    const DWORD style = WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX;
+    // [L4] WS_CLIPCHILDREN：父窗口重绘时裁掉子控件区域，避免子控件滚动时出现重影；
+    //      WS_CLIPSIBLINGS 让同级控件之间相互裁剪，拖动滚动条时不再互相覆盖。
+    const DWORD style = (WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX) |
+                        WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
     RECT rc = { 0, 0, S(798), S(526) };
     AdjustWindowRectEx(&rc, style, FALSE, 0);
     const int winW = rc.right - rc.left;
@@ -851,7 +870,7 @@ static int RunApp(HINSTANCE hInstance, int nCmdShow) {
     const int winX = wa.left + ((wa.right - wa.left) - winW) / 2;
     const int winY = wa.top  + ((wa.bottom - wa.top) - winH) / 2;
 
-    HWND hwnd = CreateWindowExW(0, L"PolyCalcDemoController", L"PolyCalc 演示控制器",
+    HWND hwnd = CreateWindowExW(0, L"PolyCalcDemoController", L"PolyCalc demo 控制器",
                                 style | WS_VISIBLE, winX, winY, winW, winH,
                                 nullptr, nullptr, hInstance, nullptr);
     if (!hwnd) return 0;
