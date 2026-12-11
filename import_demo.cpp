@@ -23,8 +23,8 @@
 //   运算可取 + - * / 或 加 减 乘 除 / add sub mul div / × ÷ / show（显示）。
 //
 // 编译：
-//   MinGW：g++ -std=c++17 import_demo.cpp -o import_demo.exe -mwindows -luser32 -lcomdlg32
-//   MSVC ：cl /nologo /EHsc /std:c++17 /utf-8 import_demo.cpp /link /SUBSYSTEM:WINDOWS
+//   MinGW：g++ -std=c++17 import_demo.cpp -o "PolyCalc demo.exe" -mwindows -luser32 -lcomdlg32
+//   MSVC ：cl /nologo /EHsc /std:c++17 /utf-8 import_demo.cpp /link /SUBSYSTEM:WINDOWS "/OUT:PolyCalc demo.exe"
 // ============================================================================
 
 #define WIN32_LEAN_AND_MEAN
