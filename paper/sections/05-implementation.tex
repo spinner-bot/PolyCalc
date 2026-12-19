@@ -1,0 +1,238 @@
+% ============================================================================
+% 第 5 章 系统实现 / System Implementation
+% ============================================================================
+\chapter{系统实现 / System Implementation}
+\label{ch:impl}
+
+\section{表达式解析器 / Expression Parser}\label{sec:parser}
+
+解析器负责把用户输入的任意文本转换为满足不变量的 \term{Poly} 对象，由全角归一化函数 \file{normalizeInput} 与主解析函数 \file{parsePoly} 组成。
+
+\subsection{输入归一化}
+
+中文输入法环境下，用户可能输入全角字母、数字、运算符、全角空格，或使用 Unicode 真减号“$-$”与乘号“$\times$”。\file{normalizeInput} 逐字符扫描并映射为等价半角形式，规则如表~\ref{tab:normalize} 所示；其余字符原样保留，交由扫描器识别或报错。
+
+\begin{table}[htbp]
+\centering
+\bicaption{输入归一化映射规则}{Character normalization rules}
+\label{tab:normalize}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{5.2cm}L{3.6cm}X}
+\toprule
+输入字符 / Input & 归一化结果 / Normalized & 说明 / Note \\
+\midrule
+全角空格、\texttt{＋}、\texttt{－}、\texttt{−}、\texttt{＊}、\texttt{×}、\texttt{＾}、\texttt{／} & 对应半角字符 & 兼容中文输入法与常见数学乘除号 \\
+\texttt{０}--\texttt{９}、\texttt{Ａ}--\texttt{Ｚ}、\texttt{ａ}--\texttt{ｚ} & 对应 ASCII 字符 & 全角数字与变量名 \\
+其他字符 & 原样保留 & 交由扫描器处理 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{文法与词法规则}
+
+解析器接受的输入文法可形式化描述为
+\begin{equation}
+  \begin{aligned}
+    \textit{Expr} & ::= \textit{Term}\bigl((\texttt{+}\mid\texttt{-})\,\textit{Term}\bigr)^{*},\\
+    \textit{Term} & ::= \bigl[\textit{Sign}\bigr]\bigl[\textit{Number}\,[\texttt{*}]\bigr]\bigl(\texttt{x}\,[\texttt{\^{}}\,\textit{Exp}]\mid\varepsilon\bigr),\\
+    \textit{Sign} & ::= \texttt{+}\mid\texttt{-},\qquad \textit{Exp} ::= \textit{digit}^{+}\,(0\le \textit{Exp}\le 10^{6}).
+  \end{aligned}
+  \label{eq:grammar}
+\end{equation}
+其中系数缺省为 1，指数缺省为 1，数词由 \term{wcstod} 完成十进制转换并检查是否完整消费。由此产生的主要书写约定包括：可省略系数（\texttt{x} 即 $1x$）、可省略指数（\texttt{3x} 即 $3x^1$）、乘号 \texttt{*} 可省略也可书写、符号与数字及变量之间允许插入空白、常数项不写变量、输入项序与重复指数均不限制。
+
+解析器在每识别出一项后立即调用 \term{insert} 写入结果链表，因此“按指数升序组织”与“合并同类项”在建表阶段一次完成，解析器本身无需保存额外状态，也无需排序。整体流程如图~\ref{fig:flow-parse} 所示。
+
+\subsection{错误处理}
+
+对于每一种可预期的非法输入，解析器与除法运算均抛出携带具体说明的 \term{PolyError}。主要错误分支汇总于表~\ref{tab:errors}。
+
+\begin{table}[htbp]
+\centering
+\bicaption{解析与运算的错误分支}{Error branches in parsing and arithmetic}
+\label{tab:errors}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{4.5cm}L{5.2cm}X}
+\toprule
+触发条件 / Condition & 错误消息 / Message & 示例 / Example \\
+\midrule
+数字格式非法 & 无法识别的数字：…… & 无法转换的数字子串 \\
+\texttt{*} 前无系数 & 乘号 * 前面缺少系数。 & \texttt{*x} \\
+\texttt{*} 后无变量 & 乘号 * 后面应跟 x。 & \texttt{3*+2} \\
+\texttt{\^{}} 后非数字 & x 的指数必须是非负整数。 & \texttt{x\^{}}、\texttt{x\^{}-2}、\texttt{x\^{}2.5} \\
+指数位数过长 & 指数过大。 & 数字位数超过 9 位 \\
+指数超上限 & 指数不能超过 1000000。 & \texttt{x\^{}1000001} \\
+缺少系数或变量 & 表达式有误：缺少系数或 x。 & \texttt{3x\^{}2 + + y} \\
+非法字符 & 表达式中含有无法识别的字符：“……”。 & 报告具体字符 \\
+除数为零 & 除式 Q 为零多项式，不能进行除法运算。 & $Q=0$ 时执行除法 \\
+迭代超限 & 除法迭代次数过多（次数差距过大）。 & 极端输入防御 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{图形界面与操作说明 / Graphical Interface and Operating Instructions}\label{sec:ui}
+
+\subsection{窗口构成与布局}
+
+主界面采用单页垂直布局，自上而下依次为两个多项式输入框（P、Q）、操作按钮行、只读多行结果区与底部状态栏。所有控件基于 96 DPI 设计稿坐标，通过缩放函数
+\[
+  S(v)=\mathrm{MulDiv}(v,\,d_{\mathrm{sys}},\,96)
+\]
+按系统 DPI $d_{\mathrm{sys}}$ 等比换算，字体以 \term{CreateFontW} 按 11 磅创建并通过 \term{WM\_SETFONT} 统一设置。程序启动时调用 \term{SetProcessDPIAware} 并读取屏幕逻辑 DPI，保证高分屏下控件与文字不模糊、不变形。
+
+\subsection{消息循环与调度}
+
+窗口过程 \file{WndProc} 按消息类型分发：\term{WM\_CREATE} 调用 \file{onCreate} 创建全部控件并载入默认示例；\term{WM\_COMMAND} 在按钮点击时调用 \file{doOperation}；\term{WM\_CTLCOLORSTATIC} 依据控件编号设置状态栏、提示文字与作者标识的前景色；\term{WM\_DESTROY} 释放字体与画刷对象并结束消息循环。按钮标识符集中定义于枚举中（表~\ref{tab:controls}），该编号同时构成演示控制器与主程序之间的稳定接口约定。
+
+\begin{table}[htbp]
+\centering
+\bicaption{主窗口控件编号表}{Control identifiers of the main window}
+\label{tab:controls}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{C{2.4cm}C{1.4cm}L{3.0cm}X}
+\toprule
+标识符 / Identifier & 数值 & 类型 / Type & 用途 / Purpose \\
+\midrule
+\texttt{IDC\_P} & 1001 & 单行编辑框 & 多项式 P 输入 \\
+\texttt{IDC\_Q} & 1002 & 单行编辑框 & 多项式 Q 输入 \\
+\texttt{IDC\_SHOW} & 1003 & 按钮 & 显示并规范化 P、Q \\
+\texttt{IDC\_ADD}--\texttt{IDC\_DIV} & 1004--1007 & 按钮 & 加法、减法、乘法、除法 \\
+\texttt{IDC\_CLEAR} & 1008 & 按钮 & 清空输入与结果 \\
+\texttt{IDC\_OUT} & 1009 & 只读多行编辑框 & 结果区（文本上限 200000 字符） \\
+\texttt{IDC\_STATUS} & 1010 & 静态文本 & 状态栏与错误提示 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+唯一的调度入口 \file{doOperation} 结构为“清空特例 + 统一解析运算流程”：除清空按钮外，所有按钮都先读取 P、Q 文本并解析，再按按钮编号执行相应运算并拼装结果；运算与解析置于 \term{try} 块内，\term{PolyError} 被捕获后经 \file{setStatus} 以红色文字显示并触发 \term{MessageBeep}。除法结果自动附加回代验证式“$Q\times\text{商}+\text{余}$”。
+
+\subsection{操作与使用说明}
+
+主程序的操作方式如表~\ref{tab:usage} 所示。正常使用流程为：双击 \file{scripts/启动.bat}（首次运行自动调用可用编译器构建 \file{PolyCalc.exe}），在 P、Q 输入框中键入表达式，点击相应按钮查看结果；出错时根据底部红色状态栏修改输入后重试。
+
+\begin{table}[htbp]
+\centering
+\bicaption{主程序操作说明}{Operating instructions of the main program}
+\label{tab:usage}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{3.4cm}L{3.6cm}X}
+\toprule
+操作 / Action & 输入要求 / Input & 结果说明 / Result \\
+\midrule
+显示 P、Q & 任意合法表达式 & 输出规范化后的 P、Q、项数与次数 \\
+P + Q & 同上 & 输出两式与和式，附项数与次数 \\
+P - Q & 同上 & 输出两式与差式，附项数与次数 \\
+P $\times$ Q & 同上 & 输出两式与乘积 \\
+P $\div$ Q & Q 不得为零多项式 & 输出商式、余式、整除标注与回代验证 \\
+清空 & 无 & 清空 P、Q、结果区，焦点回到 P 框 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+典型运行界面如图~\ref{fig:ui-main} 至图~\ref{fig:ui-error} 所示，覆盖输入规范化、加法抵消、乘法合并、长除法与非法输入五类情形。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/ui-show.png}
+\bicaption{输入规范化运行结果}{Running result of input normalization}
+\label{fig:ui-main}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/ui-add.png}
+\bicaption{加法与相反项抵消运行结果}{Running result of addition with cancellation}
+\label{fig:ui-add}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/ui-mul.png}
+\bicaption{乘法与同类项合并运行结果}{Running result of multiplication and like-term merging}
+\label{fig:ui-mul}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/ui-div.png}
+\bicaption{长除法与回代验证运行结果}{Running result of long division with verification}
+\label{fig:ui-div}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/ui-error.png}
+\bicaption{非法输入的状态栏错误提示}{Status-bar error message for invalid input}
+\label{fig:ui-error}
+\end{figure}
+
+\section{演示控制器与使用说明 / Demo Controller and Operating Instructions}
+
+演示控制器 \file{PolyCalc demo.exe} 编译自 \file{src/import\_demo.cpp}，与主程序位于同一目录，是完全独立的进程。其界面如图~\ref{fig:ui-demo} 所示：顶部为数据文件路径与选择、重新载入按钮；中部为自动模式开关、执行间隔、单步执行、重置与启动计算器按钮，以及进度栏；下部为执行日志与状态栏。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/ui-demo.png}
+\bicaption{演示控制器运行界面}{Running interface of the demo controller}
+\label{fig:ui-demo}
+\end{figure}
+
+\subsection{跨进程交互原理}
+
+控制器不修改、不重新编译主程序，而是通过窗口消息驱动主窗口。其工作方式包括：通过 \term{FindWindowW} 按窗口类名查找主窗口（若未运行则以 \term{CreateProcessW} 启动同目录的 \file{PolyCalc.exe}）；通过 \term{FindWindowExW} 按控件编号定位输入框与按钮；以 \term{WM\_SETTEXT} 注入多项式文本、以 \term{BM\_CLICK} 触发按钮，再以 \term{WM\_GETTEXT} 读回结果。由于所涉及的消息均为系统消息，由操作系统在进程间完成数据封送\footnote{消息封送（message marshalling）指 Windows 在跨进程发送消息时，由系统将消息参数中的字符串或结构数据复制到目标进程地址空间的过程；因此 \term{WM\_SETTEXT}、\term{WM\_GETTEXT} 可直接跨进程使用，而自定义指针消息则不能。}，因此无需任何注入、钩子或共享内存。控制器与主程序的交互时序如图~\ref{fig:demo-seq} 所示。
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[x=1cm,y=1cm, font=\footnotesize,
+  act/.style={draw=accent!55, fill=accentlight, rounded corners=3pt, align=center, minimum width=2.8cm, minimum height=0.7cm},
+  box/.style={draw=palGreen!75!black, fill=palGreen!14, rounded corners=2pt, align=center, minimum height=0.65cm, inner sep=4pt, font=\scriptsize},
+  arr/.style={-{Stealth[length=2.0mm]}, line width=0.65pt, draw=accent!85!black},
+  darr/.style={-{Stealth[length=2.0mm]}, line width=0.65pt, draw=palGray!85!black, dashed}
+]
+  \node[act] (demo) at (0,0) {演示控制器\\ Demo Driver};
+  \node[act] (data) at (5.2,0) {主窗口\\ PolyCalc Window};
+  \node[act] (ui) at (10.2,0) {演示数据\\ Data File};
+
+  \draw[line width=0.5pt, accent!45] (0,-0.55) -- (0,-6.4);
+  \draw[line width=0.5pt, accent!45] (5.2,-0.55) -- (5.2,-6.4);
+  \draw[line width=0.5pt, accent!45] (10.2,-0.55) -- (10.2,-6.4);
+
+  \node[box, anchor=west] (s0) at (0.35,-1.2) {读取 \file{演示数据.txt} 解析用例列表};
+  \draw[arr] (10.2,-1.2) -- (s0.east) ;
+  \node[box, anchor=west] (s1) at (0.35,-2.05) {\term{FindWindowW} / \term{CreateProcessW} 定位或启动主窗口};
+  \node[box, anchor=west] (s2) at (0.35,-2.9) {\term{WM\_SETTEXT} 注入 P、Q 文本};
+  \draw[arr] (0.2,-2.9) -- node[above, font=\scriptsize] {\term{WM\_SETTEXT}} (4.95,-2.9);
+  \node[box, anchor=west] (s3) at (0.35,-3.75) {\term{BM\_CLICK} 触发运算按钮};
+  \draw[arr] (0.2,-3.75) -- node[above, font=\scriptsize] {\term{BM\_CLICK}} (4.95,-3.75);
+  \node[box, anchor=west] (s4) at (5.55,-4.6) {解析、运算、输出结果到结果框};
+  \draw[darr] (4.95,-4.6) -- node[above, font=\scriptsize] {\term{WM\_GETTEXT}} (0.2,-4.6);
+  \node[box, anchor=west] (s5) at (0.35,-5.5) {记录用时与结果，追加写入 \file{批量结果.txt}};
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{演示控制器与主程序的跨进程交互时序}{Cross-process interaction sequence between the demo controller and the main program}
+\label{fig:demo-seq}
+\end{figure}
+
+\subsection{使用说明与数据格式}
+
+演示控制的典型使用步骤为：（1） 确认 \file{PolyCalc.exe} 与 \file{PolyCalc demo.exe} 位于同一目录，或直接点击“启动计算器”；（2） 数据文件默认位于 \file{data/演示数据.txt}，可通过“选择文件”更换；（3） 点击“下一组”逐条执行，或勾选“自动模式”并按设定间隔（秒，可含小数）连续执行；（4） 每组结果与用时写入 \file{批量结果.txt}，界面日志仅保留最近一段。演示数据采用便于阅读与编辑的分块格式，示例如下：
+
+\begin{lstlisting}[language={},caption={演示数据分块格式示例}]
+[用例 1] 基础合并同类项
+P: 3x^2 - 2x + 1 + x^2
+Q: x - 1
+OP: +
+\end{lstlisting}
+
+其中运算字段可写 \texttt{+ - * /}、\texttt{add/sub/mul/div}、汉字加减乘除或 \texttt{show}。全部 1000 组用例的类别分布与用途见第~\ref{ch:test} 节。
+
+\section{工程实现要点 / Engineering Practices}
+
+\begin{itemize}
+  \item \textbf{双入口设计}：\file{src/main.cpp} 同时提供 \term{WinMain} 与 \term{main} 两个入口，分别面向 Windows 子系统与控制台子系统编译；二者均转入 \file{RunApp}，不重复任何业务逻辑。
+  \item \textbf{双版本源码}：带 L1--L5 分级讲解性注释的 \file{src/main.cpp} 与逻辑一致的无注释版本 \file{src/main\_no\_comment.cpp} 并存，便于对照阅读与核验注释不改变逻辑。
+  \item \textbf{可复现构建}：\file{scripts/启动.bat} 与 \file{scripts/批量演示.bat} 自动探测 MSVC 或 MinGW g++ 并完成构建；测试与基准工具由命令行独立构建（见第~\ref{ch:test} 节）。
+  \item \textbf{资源管理}：界面层持有的字体与画刷对象在 \term{WM\_DESTROY} 中成对释放；文本缓冲区由 \texttt{std::wstring} 自动管理，不存在手工释放与越界风险。
+  \item \textbf{版本管理}：源码、数据与报告按《版本管理规范》逐文件小步提交；含个人身份信息的分组名单及本地报告身份文件不进入版本库，编译产物与 LaTeX 中间文件由 \file{.gitignore} 排除。
+\end{itemize}
