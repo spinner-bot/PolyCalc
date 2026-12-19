@@ -8,28 +8,21 @@
 
 # 运行与调试产物
 批量结果.txt
-*.png
 
 # 临时测试脚本
 _*.ps1
 _*.bat
 
-# 个人身份信息（仅本地保留）
-paper/temp/分组情况与组员名单.txt
-
-# 含身份信息的封面/分组数据（仅本地）
-paper/identity.tex
 # LaTeX 编译中间产物
 paper/*.aux
 paper/*.log
 paper/*.out
 paper/*.toc
 paper/*.synctex.gz
+paper/*.synctex(busy)
 paper/*.fls
 paper/*.fdb_latexmk
-# 本地编译出的含身份信息 PDF
-paper/main.pdf
 
-# 报告插图需要纳入版本管理（覆盖上面的 *.png 规则）
+# 报告插图需要跟踪（覆盖上面的 *.png 规则）
 !paper/figures/
 !paper/figures/*.png
