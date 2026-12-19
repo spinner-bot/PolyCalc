@@ -1,0 +1,8 @@
+1.链表核心 ChainCore：1–523 物理行（链表、升序存储、合并同类项、深拷贝/移动、内存释放）对外接口：insert append negate clear degree leadCoef
+2.运算解析 CalcParse：524–1052 物理行（加/减/乘/除算法、长除法、格式化输出、表达式解析、全角归一化）对外接口：polyAdd/Sub/Mul/Div parsePoly toString
+3.界面集成 UIInteg：1053–1605 行（Win32 窗口、控件与消息、doOperation调度、异常兜底、DPI、双入口）对外接口：doOperation WndProc RunApp
+
+姓名，学号，负责部分：
+张锐寒（组长） 2524030232 项目全局统筹设计与第1部分
+顾天睿 2524030229 第3部分
+王奥祥 2524030222 第2部分
