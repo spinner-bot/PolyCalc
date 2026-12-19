@@ -1,0 +1,31 @@
+% ============================================================================
+% 摘要 / Abstract（中英文内容各自完整，单独起页）
+% ============================================================================
+\markboth{摘\quad 要 / Abstract}{}
+\chapter*{摘\quad 要}
+\addcontentsline{toc}{chapter}{摘要 / Abstract}
+
+一元多项式的表示与运算是数据结构课程中线性表应用的经典问题。现有教学示例多采用静态数组或稠密存储实现多项式运算，存在两项明显不足：一是存储空间依赖多项式次数，面对高次稀疏多项式（如 $x^{100000}-1$）时空间开销不可接受；二是仅覆盖加、减、乘少数运算，缺少长除法、任意顺序输入归一化与结构化异常处理。
+
+本文设计并实现了一个可交互的一元多项式运算器 PolyCalc。系统以按指数严格升序存储的单链表为唯一数据表示，结点仅保存非零项，并以“升序、无零项、空表即零多项式、尾指针指向表尾”四条不变量约束全部操作；在此表示之上实现线性时间的有序归并加减法、逐项相乘并有序合并的乘法以及带防御性迭代上限的多项式长除法，并以双指针归并、有序插入等经典算法完成核心计算。解析器支持全角字符归一化与任意项序输入，所有可预期错误均转换为携带中文说明的异常并在界面状态栏呈现。界面采用 Win32 API 原生实现，子系统零第三方依赖。测试方面，除功能用例外，本文构建了独立的核心测试程序（17 项解析用例、10 项错误处理用例、6 项算法用例及 3000 项随机性质测试，全部通过）与性能基准程序，对解析、格式化、加减、乘法与除法在不同规模下的耗时进行了测量与分析。
+
+实验结果表明，所采用的升序单链表表示在保持空间复杂度与项数成正比的同时，使加、减运算达到 $O(m+n)$ 的线性归并效率，各项功能与异常处理均符合设计预期。
+
+\vspace{0.6cm}
+\noindent{\heiti 关键词：}一元多项式；单链表；有序归并；多项式长除法；Win32 图形界面
+
+\clearpage
+\markboth{Abstract}{}
+\begin{center}
+  {\heiti\bfseries\zihao{3}\color{accent} Abstract}
+\end{center}
+\addcontentsline{toc}{chapter}{Abstract}
+
+\noindent\textit{Representation and arithmetic of univariate polynomials is a classical application of linear lists in data structures courses. Most existing teaching examples rely on static arrays or dense storage, which suffer from two evident limitations: memory consumption depends on the degree of the polynomial, making high-degree sparse inputs such as $x^{100000}-1$ impractical, and only a small subset of operations (typically addition, subtraction and multiplication) is supported, with neither polynomial long division nor input normalization and structured error handling.}
+
+\noindent\textit{This report presents PolyCalc, an interactive univariate polynomial calculator. The system uses a singly linked list sorted strictly by ascending exponent as its sole in-memory representation, storing only non-zero terms and enforcing four invariants: ascending order, absence of zero coefficients, empty list as the zero polynomial, and a tail pointer that always references the last node. On top of this representation, linear-time two-pointer merge algorithms implement addition and subtraction, term-wise multiplication with ordered insertion performs merging of like terms, and polynomial long division with a defensive iteration bound produces quotient and remainder. The parser handles full-width character normalization and arbitrary term ordering; all predictable errors are converted into exceptions with Chinese explanations and reported in the status bar. The user interface is built on the native Win32 API with no third-party dependencies.}
+
+\noindent\textit{Verification includes functional cases, an independent core test program (17 parsing cases, 10 error-handling cases, 6 algorithm cases and 3000 randomized property tests, all passing) and a benchmark suite that measures parsing, formatting, addition, multiplication and division across multiple problem sizes. The results show that the sorted singly linked list keeps space proportional to the number of non-zero terms while achieving $O(m+n)$ merge complexity for addition and subtraction, and that all functions and error paths behave as designed.}
+
+\vspace{0.6cm}
+\noindent{\itshape Keywords:} univariate polynomial; singly linked list; ordered merge; polynomial long division; Win32 GUI
