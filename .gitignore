@@ -27,3 +27,5 @@ paper/*.toc
 paper/*.synctex.gz
 paper/*.fls
 paper/*.fdb_latexmk
+# 本地编译出的含身份信息 PDF
+paper/main.pdf

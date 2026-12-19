@@ -1,0 +1,110 @@
+% ============================================================================
+% PolyCalc 数据结构课程设计报告
+% 编译：xelatex main.tex（跑两遍以生成目录与交叉引用）
+% 说明：含姓名学号的内容位于本地 identity.tex（已 .gitignore），
+%       缺失时使用占位符，仓库仍可独立编译。
+% ============================================================================
+\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------- 本地身份信息 ----------------------------
+\providecommand{\CourseName}{数据结构课程设计}
+\providecommand{\ProjectTitle}{PolyCalc 计算器}
+\providecommand{\ProjectSubtitle}{一元多项式的表示及运算}
+\providecommand{\SchoolName}{（学校）}
+\providecommand{\TeacherName}{（指导教师）}
+\providecommand{\SubmitDate}{2026 年 12 月}
+\providecommand{\LeaderName}{（组长姓名）}
+\providecommand{\LeaderID}{（学号）}
+\providecommand{\LeaderWork}{项目统筹、链表核心}
+\providecommand{\MemberAName}{（组员姓名）}
+\providecommand{\MemberAID}{（学号）}
+\providecommand{\MemberAWork}{运算与解析}
+\providecommand{\MemberBName}{（组员姓名）}
+\providecommand{\MemberBID}{（学号）}
+\providecommand{\MemberBWork}{界面集成}
+\IfFileExists{identity.tex}{\input{identity.tex}}{}
+
+% ---------------------------- 版式与样式 ----------------------------
+\ctexset{
+  section/format   = {\Large\bfseries\raggedright},
+  subsection/format= {\large\bfseries\raggedright},
+  subsubsection/format = {\normalsize\bfseries\raggedright},
+}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\definecolor{codebg}{RGB}{247,247,249}
+\definecolor{codeframe}{RGB}{200,200,206}
+\definecolor{codekeyword}{RGB}{0,51,153}
+\definecolor{codecomment}{RGB}{100,110,120}
+\definecolor{codestring}{RGB}{163,21,21}
+
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekeyword}\bfseries,
+  commentstyle=\color{codecomment},
+  stringstyle=\color{codestring},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  captionpos=b,
+  extendedchars=true,
+  literate={×}{{$\times$}}1
+}
+
+\setlist[itemize]{leftmargin=2em, itemsep=2pt}
+\setlist[enumerate]{leftmargin=2em, itemsep=2pt}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\newcommand{\term}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+
+\begin{document}
+
+\input{sections/00-cover}
+
+\tableofcontents
+\clearpage
+
+\input{sections/01-title}
+\input{sections/02-group}
+\input{sections/03-program}
+\input{sections/04-defense}
+\input{sections/05-summary}
+\input{sections/06-appendix}
+
+\end{document}
