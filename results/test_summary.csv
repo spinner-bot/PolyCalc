@@ -1,0 +1,6 @@
+suite,total,passed,rate
+parse_format,17,17,100.00
+error_handling,10,10,100.00
+algorithms,6,6,100.00
+property_tests,3000,3000,100.00
+TOTAL,3033,3033,100.00
