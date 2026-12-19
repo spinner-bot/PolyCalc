@@ -738,9 +738,12 @@ static void onCreate(HWND hwnd) {
     makeChild(hwnd, L"STATIC", L"github@spinner-bot", SS_RIGHT, 0,
               S(640), S(488), S(144), S(24), IDC_AUTHOR);
 
-    // 默认数据文件与结果文件：均放在 exe 同目录。
+    // 默认数据文件在 exe 同目录的 data\ 下，兼容旧的同目录布局；
+    // 结果文件仍放在 exe 同目录。
     const std::wstring dir = exeDir();
-    g_dataPath   = dir + L"\\演示数据.txt";
+    g_dataPath   = dir + L"\\data\\演示数据.txt";
+    if (GetFileAttributesW(g_dataPath.c_str()) == INVALID_FILE_ATTRIBUTES)
+        g_dataPath = dir + L"\\演示数据.txt";
     g_resultPath = dir + L"\\批量结果.txt";
     SetWindowTextW(g_hPath, g_dataPath.c_str());
     loadDataFile();
