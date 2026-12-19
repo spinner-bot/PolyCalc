@@ -1,0 +1,311 @@
+% ============================================================================
+% 第 6 章 系统测试与结果分析 / System Testing and Results Analysis
+% ============================================================================
+\chapter{系统测试与结果分析 / System Testing and Results Analysis}
+\label{ch:test}
+
+\section{测试环境与方法 / Test Environment and Methodology}
+
+性能与功能测试在表~\ref{tab:test-env} 所列环境中完成。整体测试方案分为四个层次：
+
+\begin{enumerate}
+  \item \textbf{功能测试}：针对指导书所列各项要求与典型边界条件设计确定性用例，在图形界面中逐项操作并核对输出；
+  \item \textbf{核心测试程序}（\file{tools/test_core.cpp}）：在无界面环境下直接调用核心实现，包含 17 项解析与格式化用例、10 项错误处理用例、6 项算法用例与 3000 项随机性质测试；
+  \item \textbf{批量测试}：利用演示控制器对 \file{data/演示数据.txt} 中的 1000 组用例顺序驱动主程序；
+  \item \textbf{性能基准}（\file{tools/benchmark.cpp}）：以 \term{std::chrono::steady\_clock} 计时，对解析、格式化、加法、乘法与除法按问题规模测量运行时间；每档规模重复 5 次，报告中位数与最小、最大值。
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\bicaption{测试环境}{Test environment}
+\label{tab:test-env}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{3.6cm}X}
+\toprule
+项目 & 配置 \\
+\midrule
+操作系统 & Windows 11（x64） \\
+处理器与内存 & 教学实验机（x64 架构，多核处理器） \\
+编译器与选项 & MSVC 19.x，\texttt{/O2 /std:c++17 /EHsc /utf-8} \\
+测试工具 & \file{tools/test\_core.exe}、\file{tools/benchmark.exe}、演示控制器 \\
+输入规模 & 解析 $n=20$--$400$ 项；加减 $n=50$--$1600$ 项；乘法 $n=4$--$80$ 项；除法除式 $m=5$--$30$ 项 \\
+重复次数 & 每个规模重复 5 次，取中位数；同时记录最小值与最大值 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+需要说明的是，测试程序通过重命名主程序入口后包含 \file{src/main.cpp} 的方式复用同一份核心实现，因此所测算法与图形界面程序调用的算法完全一致，不存在测试版本与发布版本不一致的问题。
+
+\section{功能测试 / Functional Testing}
+
+表~\ref{tab:func-tests} 列出代表性功能用例及其验证结论，全部用例均由图形界面或核心测试程序实际运行验证。
+
+\begin{table}[htbp]
+\centering
+\bicaption{代表性功能测试用例}{Representative functional test cases}
+\label{tab:func-tests}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{C{0.9cm}L{4.4cm}L{2.7cm}L{2.6cm}C{1.2cm}}
+\toprule
+编号 & 输入与操作 / Input & 预期输出 / Expected & 实际输出 / Actual & 结论 \\
+\midrule
+T1 & $P=x^2+x-1$，$Q=-x^2+x+1$，$P+Q$ & $2x$ & $2x$ & 通过 \\
+T2 & $P=x^2+x$，$Q=x^2-x$，$P-Q$ & $2x$ & $2x$ & 通过 \\
+T3 & $P=x+1$，$Q=x-1$，$P\times Q$ & $x^2-1$ & $x^2-1$ & 通过 \\
+T4 & $P=3x^2-2x+x^2+2x-4x^2+5$，显示 & $P=5$ & $P=5$ & 通过 \\
+T5 & $P=x^3-1$，$Q=x-1$，$P\div Q$ & 商 $x^2+x+1$，余 0 & 一致，标注整除 & 通过 \\
+T6 & $P=x^2+1$，$Q=x+1$，$P\div Q$ & 商 $x-1$，余 2 & 一致 & 通过 \\
+T7 & $P=x+1$，$Q=x^2+1$，$P\div Q$ & 商 0，余 $x+1$ & 一致 & 通过 \\
+T8 & $P=x$，$Q=0$，$P\div Q$ & 报错：除式为零 & 红色错误提示 & 通过 \\
+T9 & $P=\text{3x\^{}2 + + y}$，$Q=x$，$P+Q$ & 报错：缺少系数或 x & 红色错误提示 & 通过 \\
+T10 & 空输入 / 仅空格，显示 & $P=0$，次数 $-1$ & 一致 & 通过 \\
+T11 & $P=x^2-x^2$，显示 & $P=0$ & 一致 & 通过 \\
+T12 & 全角输入 \texttt{５x\^{}２ － ３} & $5x^2-3$ & 一致 & 通过 \\
+T13 & $P=x^{100000}\cdot 3-1$ 显示 & $3x^{100000}-1$ & 一致 & 通过 \\
+T14 & 长串重复项 10 个 $x^2$ 相加，显示 & $10x^2$ & 一致 & 通过 \\
+T15 & $P=x$，$Q=0$ 之外正常运算后“清空” & 输入与结果清空 & 一致 & 通过 \\
+T16 & 输入小数系数 $1.5x+0.5x$，显示 & $2x$ & 一致 & 通过 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{批量测试与性质测试 / Batch Testing and Property Testing}
+
+\subsection{1000 组批量用例分布}
+
+演示数据文件共包含 1000 组用例，按类别统计如表~\ref{tab:case-dist} 与图~\ref{fig:case-dist} 所示。用例从基础抵消、重复指数合并逐步扩展到随机四则运算、高中等稀疏多项式与高项数极限压力测试，以覆盖不同输入形态。
+
+\begin{table}[htbp]
+\centering
+\bicaption{演示数据用例类别分布}{Category distribution of the demonstration dataset}
+\label{tab:case-dist}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{4.6cm}C{2.2cm}X}
+\toprule
+用例类别 / Category & 数量 / Count & 占比 / Share \\
+\midrule
+基础特殊用例（抵消、零多项式、除零等） & 58 & 5.8\% \\
+重复指数合并 & 120 & 12.0\% \\
+稠密乘法 & 80 & 8.0\% \\
+随机小用例（加/减/乘/除/显示） & 300 & 30.0\% \\
+中等稀疏用例 & 222 & 22.2\% \\
+高次稀疏用例 & 200 & 20.0\% \\
+极限压力测试（乘法 50--300 项） & 20 & 2.0\% \\
+\midrule
+合计 / Total & 1000 & 100.0\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}
+\begin{axis}[
+  xbar,
+  width=0.88\textwidth, height=7.4cm,
+  bar width=11pt,
+  xmin=0, xmax=340,
+  xlabel={用例数 / Number of cases},
+  yticklabel style={font=\scriptsize, align=right},
+  xticklabel style={font=\scriptsize},
+  symbolic y coords={基础特殊用例 / Basic, 重复指数合并 / Merge, 稠密乘法 / Dense mul, 随机小用例 / Random, 中等稀疏 / Medium sparse, 高次稀疏 / High-degree sparse, 极限压力 / Stress},
+  ytick=data,
+  nodes near coords, nodes near coords style={font=\scriptsize, color=accent!80!black},
+  enlarge y limits=0.12,
+  axis x line*=bottom, axis y line*=left,
+  major grid style={draw=rulecolor!50},
+  xmajorgrids,
+]
+\addplot[fill=palBlue!65, draw=palBlue!90!black] coordinates {
+  (58,{基础特殊用例 / Basic})
+  (120,{重复指数合并 / Merge})
+  (80,{稠密乘法 / Dense mul})
+  (300,{随机小用例 / Random})
+  (222,{中等稀疏 / Medium sparse})
+  (200,{高次稀疏 / High-degree sparse})
+  (20,{极限压力 / Stress})
+};
+\end{axis}
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{1000 组演示用例的类别分布}{Category distribution of the 1000 demonstration cases}
+\label{fig:case-dist}
+\end{figure}
+
+\subsection{核心测试程序结果}
+
+核心测试程序共执行 3033 项检查，全部通过，按测试套件汇总于表~\ref{tab:test-summary}。其中性质测试对 500 组随机多项式对验证了以下代数性质：$(A+B)-B=A$、$(A-B)+B=A$、加法交换律、乘法交换律、\term{parsePoly(toString(P))} 与 $P$ 等价，以及带余除法的恒等式 $A=BQ+R$ 与 $\deg R<\deg B$。
+
+\begin{table}[htbp]
+\centering
+\bicaption{核心测试程序汇总结果}{Summary of core test program results}
+\label{tab:test-summary}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{3.6cm}C{1.8cm}C{1.8cm}C{1.6cm}C{1.5cm}X}
+\toprule
+测试套件 / Suite & 用例总数 & 通过 & 通过率 & 失败 & 内容说明 \\
+\midrule
+解析与格式化 \term{parse_format} & 17 & 17 & 100\% & 0 & 合法表达式、全角、空串、抵消等 \\
+错误处理 \term{error_handling} & 10 & 10 & 100\% & 0 & 非法指数、非法字符、除零等 \\
+算法功能 \term{algorithms} & 6 & 6 & 100\% & 0 & 加减乘、整除、有余除法、次数不足 \\
+随机性质 \term{property_tests} & 3000 & 3000 & 100\% & 0 & 6 类代数性质 $\times$ 500 组随机输入 \\
+\midrule
+合计 / Total & 3033 & 3033 & 100\% & 0 & — \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{性能基准与结果分析 / Performance Benchmark and Analysis}\label{sec:bench}
+
+\subsection{解析、格式化与加减法的规模特性}
+
+图~\ref{fig:bench-linear} 给出解析（\file{parsePoly}）与格式化（\term{toString}）在 $n=20$--$400$ 项时的中位耗时，图~\ref{fig:bench-add} 给出加法在 $n=50$--$1600$ 项时的中位耗时。两组曲线均近似呈线性增长，与式~\eqref{eq:add-complexity} 给出的 $O(m+n)$ 归并复杂度以及 $O(n)$ 的格式化复杂度相符；解析在 $n=400$ 时略呈上翘，原因是每解析一项都调用一次 $O(n)$ 的有序插入，其最坏复杂度为 $O(n^2)$，在小规模稠密输入下该项尚未成为主导。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth, height=6.8cm,
+  xlabel={项数 / Number of terms $n$},
+  ylabel={耗时 / Time (ms)},
+  xmin=0, xmax=420, ymin=0,
+  grid=major, major grid style={draw=rulecolor!45},
+  tick label style={font=\scriptsize},
+  label style={font=\small},
+  legend pos=north west, legend style={font=\scriptsize, draw=rulecolor},
+  legend cell align=left,
+]
+\addplot[color=palBlue, mark=*, line width=1pt] table[x=n, y=parse, col sep=space] {../results/parse_tostring.dat};
+\addlegendentry{解析 / Parsing}
+\addplot[color=palOrange, mark=square*, line width=1pt] table[x=n, y=toString, col sep=space] {../results/parse_tostring.dat};
+\addlegendentry{格式化 / Formatting}
+\end{axis}
+\end{tikzpicture}
+\bicaption{解析与格式化耗时随项数变化（中位数）}{Time of parsing and formatting versus number of terms (median)}
+\label{fig:bench-linear}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth, height=6.6cm,
+  xlabel={项数 / Number of terms $n$},
+  ylabel={耗时 / Time (ms)},
+  xmin=0, xmax=1700, ymin=0,
+  grid=major, major grid style={draw=rulecolor!45},
+  tick label style={font=\scriptsize},
+  label style={font=\small},
+]
+\addplot[color=palBlue, mark=*, line width=1pt] table[x=n, y=median, col sep=space] {../results/add.dat};
+\addplot[color=palBlue!45, mark=*, line width=0.5pt, forget plot] table[x=n, y=max, col sep=space] {../results/add.dat};
+\addplot[color=palBlue!45, mark=*, line width=0.5pt, forget plot] table[x=n, y=min, col sep=space] {../results/add.dat};
+\end{axis}
+\end{tikzpicture}
+\bicaption{加法耗时随项数变化：中位数与最大、最小值}{Addition time versus number of terms: median, maximum and minimum}
+\label{fig:bench-add}
+\end{figure}
+
+\subsection{乘法的规模增长}
+
+乘法在不同操作数项数 $n=4$--$80$ 下的耗时如表~\ref{tab:bench-mul} 与图~\ref{fig:bench-mul} 所示（双对数坐标）。实测曲线近似直线，表明耗时随 $n$ 呈幂律增长；$n$ 由 4 增至 80（20 倍）时中位耗时由约 $0.001$\,ms 增至约 $1.17$\,ms（逾千倍），增长指数约为 2.5--3，明显低于式~\eqref{eq:mul-complexity} 的最坏上界 $O(n^4)$，原因在于乘积项大部分按指数局部有序地到来，实际扫描长度小于最坏情形。
+
+\begin{table}[htbp]
+\centering
+\bicaption{稠密乘法基准数据（操作数各 $n$ 项）}{Benchmark data of dense multiplication ($n$ terms per operand)}
+\label{tab:bench-mul}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{C{1.4cm}C{2.2cm}C{2.2cm}C{2.2cm}C{2.2cm}}
+\toprule
+$n$ & 中位数 / Median (ms) & 最小值 / Min (ms) & 最大值 / Max (ms) & 结果项数上限 / $n^2$ \\
+\midrule
+4 & 0.0010 & 0.0008 & 0.0015 & 16 \\
+8 & 0.0025 & 0.0022 & 0.0034 & 64 \\
+16 & 0.0118 & 0.0115 & 0.0129 & 256 \\
+30 & 0.0593 & 0.0589 & 0.0640 & 900 \\
+40 & 0.1392 & 0.1248 & 0.1416 & 1600 \\
+50 & 0.2837 & 0.2652 & 0.3189 & 2500 \\
+65 & 0.6116 & 0.5971 & 0.6457 & 4225 \\
+80 & 1.1708 & 1.1039 & 1.1815 & 6400 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth, height=6.8cm,
+  xmode=log, ymode=log,
+  xlabel={操作数项数 / Operand terms $n$ (log scale)},
+  ylabel={耗时 / Time (ms, log scale)},
+  grid=major, major grid style={draw=rulecolor!45},
+  tick label style={font=\scriptsize},
+  label style={font=\small},
+  legend pos=north west, legend style={font=\scriptsize, draw=rulecolor},
+]
+\addplot[color=palGreen, mark=*, line width=1pt] table[x=n, y=median, col sep=space] {../results/mul.dat};
+\addlegendentry{实测中位数 / Measured median}
+\addplot[color=palGray, dashed, domain=4:80, samples=20, line width=0.8pt] {0.0000155*x^3};
+\addlegendentry{参考斜率 $\propto n^3$ / Reference slope}
+\end{axis}
+\end{tikzpicture}
+\bicaption{稠密乘法耗时随操作数项数变化（双对数坐标）}{Dense multiplication time versus operand terms (log--log scale)}
+\label{fig:bench-mul}
+\end{figure}
+
+\subsection{除法的规模增长}
+
+长除法以“余式项数为 $m$ 的除式除以商式同为 $m$ 项的被除式”构造基准情形，$m=5$--$30$ 的结果如表~\ref{tab:bench-div} 与图~\ref{fig:bench-div} 所示。由于每轮需调用一次乘法与减法，其耗时随 $m$ 增长快于线性，$m$ 由 5 增至 30（6 倍）时中位耗时由约 $0.009$\,ms 增至约 $0.31$\,ms（约 35 倍）；同时可见最小值与中位数接近、离散度较小，表明计时结果稳定。
+
+\begin{table}[htbp]
+\centering
+\bicaption{长除法基准数据（除式与商式各 $m$ 项）}{Benchmark data of long division ($m$ terms in divisor and quotient)}
+\label{tab:bench-div}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{C{1.4cm}C{2.3cm}C{2.3cm}C{2.3cm}C{2.2cm}}
+\toprule
+$m$ & 中位数 / Median (ms) & 最小值 / Min (ms) & 最大值 / Max (ms) & 余式初值次数 / $\deg A$ \\
+\midrule
+5 & 0.0087 & 0.0081 & 0.0110 & 8 \\
+10 & 0.0355 & 0.0313 & 0.0431 & 18 \\
+15 & 0.0506 & 0.0501 & 0.0642 & 28 \\
+20 & 0.1490 & 0.1455 & 0.2894 & 38 \\
+25 & 0.2169 & 0.2076 & 0.2282 & 48 \\
+30 & 0.3098 & 0.3004 & 0.3227 & 58 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth, height=6.6cm,
+  xlabel={除式项数 / Divisor terms $m$},
+  ylabel={耗时 / Time (ms)},
+  xmin=0, xmax=32, ymin=0,
+  grid=major, major grid style={draw=rulecolor!45},
+  tick label style={font=\scriptsize},
+  label style={font=\small},
+]
+\addplot[color=palPurple, mark=triangle*, line width=1pt] table[x=m, y=median, col sep=space] {../results/div.dat};
+\addplot[color=palPurple!45, mark=triangle*, line width=0.5pt, forget plot] table[x=m, y=max, col sep=space] {../results/div.dat};
+\addplot[color=palPurple!45, mark=triangle*, line width=0.5pt, forget plot] table[x=m, y=min, col sep=space] {../results/div.dat};
+\end{axis}
+\end{tikzpicture}
+\bicaption{长除法耗时随除式项数变化：中位数与最大、最小值}{Long division time versus divisor terms: median, maximum and minimum}
+\label{fig:bench-div}
+\end{figure}
+
+\section{结果讨论 / Discussion}
+
+综合上述测试结果，可以得到以下结论：
+
+\begin{enumerate}
+  \item \textbf{功能正确性}：16 项界面功能用例与 3033 项核心自动测试全部通过，涵盖解析容错、同类项合并、相反项抵消、带余除法、零多项式与错误输入等边界，表明实现满足式~\eqref{eq:poly-def}--\eqref{eq:div-identity} 所定义的语义。
+  \item \textbf{复杂度特性}：加、减、格式化与理论 $O(m+n)$、$O(n)$ 分析一致；乘法的实测增长指数低于最坏上界，但仍显著高于线性，提示按指数归并累加的优化具有实际收益。
+  \item \textbf{误差与离散度}：各基准的中位数与最小值接近，最大值在部分规模出现约 1.5--2 倍的离群（如加法 $n=1600$ 与除法 $m=20$），主要来源于操作系统调度与缓存状态波动，不影响增长趋势的判断。
+  \item \textbf{局限}：基准测试未隔离缓存效应与内存分配抖动，亦未统计指令级计数；测试覆盖的是教学规模输入，对百万项级多项式与极端次数差下的浮点稳定性仍需进一步实验。
+\end{enumerate}
