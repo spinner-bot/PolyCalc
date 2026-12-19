@@ -1,0 +1,207 @@
+% ============================================================================
+% 第 4 章 核心算法设计 / Core Algorithm Design
+% ============================================================================
+\chapter{核心算法设计 / Core Algorithm Design}
+\label{ch:algo}
+
+\section{形式化定义与符号 / Formal Definitions and Notation}
+
+沿用式~\eqref{eq:poly-def} 的记号，设多项式 $A$、$B$ 分别为
+\[
+  A(x)=\sum_{i=1}^{m} a_i x^{e_i},\qquad B(x)=\sum_{j=1}^{n} b_j x^{f_j},
+\]
+其中 $e_1<\cdots<e_m$，$f_1<\cdots<f_n$。对非零多项式，定义其次数与首项系数为
+\begin{equation}
+  \deg A = e_m,\qquad \mathrm{lead}(A)=a_m,\qquad \mathrm{leadexp}(A)=e_m,
+  \label{eq:degree}
+\end{equation}
+并约定 $\deg 0=-1$、$\mathrm{lead}(0)=0$。为便于表述，把上式之外没有出现的项系数视为零，则多项式的加、减、乘可统一写作
+\begin{equation}
+  (A\pm B)(x)=\sum_{k\ge 0}\bigl(a_k\pm b_k\bigr)x^k,\qquad
+  (A\cdot B)(x)=\sum_{k\ge 0}\Bigl(\sum_{i+j=k} a_i b_j\Bigr)x^k .
+  \label{eq:add-mul}
+\end{equation}
+算法设计的目标，即在不显式展开稠密系数数组的前提下，实现式~\eqref{eq:add-mul} 所定义的运算，并维持链表不变量。
+
+\section{加减法：有序链表归并 / Addition and Subtraction: Ordered Merge}
+
+由式~\eqref{eq:add-mul}，加法只涉及指数相同的项；而由于 I1 保证 $A$、$B$ 的链表均按指数严格升序，可以像归并排序的归并步骤那样用两个只读游标 $p$、$q$ 同步扫描：每次将指数较小者写入结果，指数相等时合并系数并同时推进两个游标，一方结束后将另一方的剩余段整体接入。其正确性依据如下：
+
+\begin{itemize}
+  \item 任意时刻，$p$、$q$ 之前的项均已按升序写入结果，且没有遗漏；
+  \item 指数相等时，系数和满足 $|a_i+b_j|\ge kEps$ 才追加，否则跳过，从而实现“合并同类项并在抵消为零时删除”；
+  \item 尾段整体追加利用了 I1 与 I2，保证结果仍严格升序且不含零系数项。
+\end{itemize}
+
+以 $A=1+x$、$B=2x+x^2$ 为例，归并过程如表~\ref{tab:add-walk} 所示。
+
+\begin{table}[htbp]
+\centering
+\bicaption{加法归并过程示例：$(1+x)+(2x+x^2)$}{Example trace of ordered merge: $(1+x)+(2x+x^2)$}
+\label{tab:add-walk}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{C{1.8cm}C{1.8cm}C{1.6cm}L{7.0cm}}
+\toprule
+$p$ 指向 / $p$ & $q$ 指向 / $q$ & 结果追加 / Append & 说明 / Explanation \\
+\midrule
+$1$（指数 0） & $2x$（指数 1） & $1$ & $0<1$：追加 $p$ 并推进 $p$ \\
+$x$（指数 1） & $2x$（指数 1） & $3x$ & 指数相等：合并系数 $1+2=3$，两游标同时推进 \\
+表尾 / end & $x^2$（指数 2） & $x^2$ & $q$ 的剩余段整体追加 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+减法不单独设计归并逻辑，而是复用加法：
+\begin{equation}
+  A-B=A+(-B),\qquad -B=(\textstyle\sum_{j=1}^{n}(-b_j)x^{f_j}).
+  \label{eq:sub}
+\end{equation}
+实现时先对 $B$ 的副本调用 \term{negate}，再调用加法函数；这要求 $B$ 为 \term{const} 引用时不能原地修改，因此用到了 \term{Poly} 的拷贝构造。加减法的时间复杂度均为
+\begin{equation}
+  T_{\mathrm{add}}(m,n)=O(m+n),
+  \label{eq:add-complexity}
+\end{equation}
+空间复杂度为结果链表所占的 $O(m+n)$。完整流程见图~\ref{fig:flow-add}。
+
+\section{乘法：逐项相乘与有序插入 / Multiplication: Term-wise Multiplication with Ordered Insertion}
+
+由式~\eqref{eq:add-mul}，乘法可展开为 $m\times n$ 个乘积项之和：
+\begin{equation}
+  A\cdot B=\sum_{i=1}^{m}\sum_{j=1}^{n} a_i b_j\,x^{e_i+f_j}.
+  \label{eq:mul}
+\end{equation}
+乘积项按 $(i,j)$ 的双重循环顺序产生，其指数 $e_i+f_j$ 并不单调递增（例如 $(1+x)(1+x^2)$ 依次产生 $1$、$x^2$、$x$、$x^3$）。因此结果不能使用尾部追加，而必须在每一项产生时经 \term{insert} 有序定位并合并同类项：
+\begin{equation}
+  R\leftarrow R + a_i b_j x^{e_i+f_j},\qquad 1\le i\le m,\ 1\le j\le n .
+  \label{eq:mul-loop}
+\end{equation}
+式~\eqref{eq:mul-loop} 中的“加一项”由 \term{insert} 完成，若合并后系数落入判零阈值，对应结点在 \term{insert} 内部被删除，从而维持 I2。
+
+以 $(x+1)(x-1)$ 为例：双重循环依次产生 $+x^2$、$-x$、$+x$、$-1$；处理第三个乘积项 $+x$ 时命中已插入的 $-x$，系数 $-1+1=0$，结点被摘除，最终结果为 $x^2-1$。
+
+乘法的时间开销由乘积项数与每次插入的扫描代价共同决定。设结果项数 $r\le mn$，则最坏情况下
+\begin{equation}
+  T_{\mathrm{mul}}(m,n)=O\bigl(mn\cdot r\bigr)\le O\bigl(m^2n^2\bigr),
+  \label{eq:mul-complexity}
+\end{equation}
+当结果项数 $r=O(mn)$ 时该上界取到。第~\ref{sec:bench} 节的实测表明，实际运行时间远低于该上界，且主要随问题规模呈幂律增长，为后续按指数归并累加的优化留下了明确空间（见第~\ref{sec:future} 节）。
+
+\section{长除法：逐项消去最高次项 / Long Division: Eliminating the Leading Term}
+
+多项式带余除法的结论是：对任意多项式 $A$ 与非零多项式 $B$，存在唯一的商式 $S$ 与余式 $R$ 满足
+\begin{equation}
+  A=B\cdot S+R,\qquad \deg R<\deg B .
+  \label{eq:div-identity}
+\end{equation}
+程序采用逐项消去法的迭代形式。每轮由当前余式 $R_k$ 构造商项
+\begin{equation}
+  c_k=\frac{\mathrm{lead}(R_k)}{\mathrm{lead}(B)},\qquad
+  t_k=\mathrm{leadexp}(R_k)-\mathrm{leadexp}(B),
+  \label{eq:div-term}
+\end{equation}
+并更新
+\begin{equation}
+  S_{k+1}=S_k+c_k x^{t_k},\qquad R_{k+1}=R_k-c_k x^{t_k}B .
+  \label{eq:div-step}
+\end{equation}
+循环条件为 $R_k\ne 0$ 且 $\deg R_k\ge \deg B$。其正确性与终止性可表述如下。
+
+\textbf{正确性。}初始时 $S_0=0$、$R_0=A$，满足 $A=B\cdot S_0+R_0$。若第 $k$ 轮满足该式，则
+\[
+  B\cdot S_{k+1}+R_{k+1}=B S_k+B c_k x^{t_k}+R_k-c_k x^{t_k}B=B S_k+R_k=A,
+\]
+即不变式在每轮结束后保持；循环结束时或 $R=0$，或 $\deg R<\deg B$，均满足式~\eqref{eq:div-identity}。
+
+\textbf{终止性。}由式~\eqref{eq:div-term}，$R_{k+1}$ 中指数 $e_{\max}= \mathrm{leadexp}(R_k)$ 的项系数为
+\[
+  \mathrm{lead}(R_k)-\frac{\mathrm{lead}(R_k)}{\mathrm{lead}(B)}\cdot\mathrm{lead}(B)=0,
+\]
+故 $\deg R_{k+1}<\deg R_k$，余式次数每轮至少下降 1。由于次数为非负整数，迭代轮数满足
+\begin{equation}
+  K\le \deg A-\deg B+1 .
+  \label{eq:div-iters}
+\end{equation}
+在工程实现中，为防御浮点残差导致最高次项未能完全消去的极端情形，另设迭代上限 \term{guard}（200000 次）作为保护性上界。整除情形与 $A=0$、$\deg A<\deg B$ 等边界均由该循环结构自然覆盖；除数为零则在入口检测 $B$ 为空表时抛出 \term{PolyError}。
+
+以 $(x^3-1)\div(x-1)$ 为例，各轮商项与余式如表~\ref{tab:div-walk} 所示。
+
+\begin{table}[htbp]
+\centering
+\bicaption{长除法过程示例：$(x^3-1)\div(x-1)$}{Trace of polynomial long division: $(x^3-1)\div(x-1)$}
+\label{tab:div-walk}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{C{1.1cm}C{1.7cm}C{1.7cm}L{5.8cm}}
+\toprule
+轮次 / $k$ & 商项 $c_kx^{t_k}$ & 当前余式 $R_k$ & 更新后余式 $R_{k+1}=R_k-c_kx^{t_k}B$ \\
+\midrule
+1 & $x^2$ & $x^3-1$ & $(x^3-1)-x^2(x-1)=x^2-1$ \\
+2 & $x$   & $x^2-1$ & $(x^2-1)-x(x-1)=x-1$ \\
+3 & $1$   & $x-1$   & $(x-1)-1\cdot(x-1)=0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+算法各轮的乘法与减法均复用 \term{polyMul} 与 \term{polySub}。设除式项数为 $n$，则每轮构造乘积与减法耗时与 $n$ 及当前余式规模相关，总复杂度受式~\eqref{eq:div-iters} 的轮数约束；完整流程见图~\ref{fig:flow-div}。
+
+\section{零系数判定与数值稳定性 / Zero Detection and Numerical Stability}\label{sec:eps}
+
+系数采用 \term{double}，二进制浮点不能精确表示多数十进制小数，因此诸如 $0.1+0.2-0.3$ 的结果约为 $5.55\times10^{-17}$ 而非严格零。若直接以相等判断，残差项会作为极小系数项留在链表中，破坏“抵消为零”的语义。系统在所有判零点统一使用阈值
+\begin{equation}
+  |a| < kEps,\qquad kEps = 10^{-9},
+  \label{eq:eps}
+\end{equation}
+即认为绝对值为零\footnote{机器精度（machine epsilon）指浮点数 1 与大于 1 的最小可表示浮点数之差；\texttt{double} 约为 $2.2\times10^{-16}$。阈值 $10^{-9}$ 比其高约七个数量级，用于吸收加减乘除累计的舍入误差。}。式~\eqref{eq:eps} 的应用点包括：\term{insert} 与 \term{append} 的入口、\term{insert} 合并后系数、\file{polyAdd} 中同指数项系数和、\file{polyDiv} 中商项系数 $c_k$。
+
+该设计以可控的精度代价换取一致且可预测的语义：绝对值真正小于 $10^{-9}$ 的非零系数将被当作零丢弃；极端的大数运算仍可能出现超过阈值的舍入残差。对于课程设计的使用场景，这属于合理权衡；更严格的做法是改用有理数（分数）表示系数，本文在第~\ref{sec:future} 节讨论该扩展方向。
+
+\section{规范化输出 / Canonical Formatting}
+
+\term{Poly::toString} 将升序链表转为按指数降序排列的规范文本。由于单链表只能单向遍历，实现中先用 \texttt{std::vector<const Term*>} 收集结点指针，再逆序访问，不修改链表结构。格式化规则如表~\ref{tab:format-rules} 所示。
+
+\begin{table}[htbp]
+\centering
+\bicaption{规范化输出规则}{Rules of canonical output formatting}
+\label{tab:format-rules}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{4.8cm}L{4.2cm}X}
+\toprule
+情形 / Case & 输出规则 / Rule & 示例 / Example \\
+\midrule
+零多项式 & 直接输出 \texttt{0} & $0\Rightarrow 0$ \\
+首项 & 仅当为负时输出负号，正号省略 & $3x^2+2x\Rightarrow 3x^2+2x$ \\
+非首项 & 统一前置“ \texttt{+} ”或“ \texttt{-} ” & $-2x+1\Rightarrow -2x + 1$ \\
+指数为 0 & 仅输出系数 & $3x^0\Rightarrow 3$ \\
+指数为 1 & 写作 \texttt{x}，不写 \texttt{\^{}1} & $1x^1\Rightarrow x$ \\
+系数绝对值为 1 且指数 $>0$ & 省略系数 1 & $1x^2\Rightarrow x^2$ \\
+系数格式 & \texttt{\%.10g}，去除多余零 & $2.0\Rightarrow 2$，$0.5\Rightarrow 0.5$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+其中单项正文与符号拼接分别由 \file{termToStr} 与 \term{Poly::toString} 完成：前者输出不带符号的单项（系数绝对值 + 变量 + 指数），后者负责符号、分隔符与顺序，避免出现重复符号。
+
+\section{复杂度汇总 / Complexity Summary}\label{sec:complexity}
+
+表~\ref{tab:complexity} 汇总了各核心操作的时间与空间复杂度（$m,n$ 为两个多项式的非零项数，$r$ 为结果项数）。
+
+\begin{table}[htbp]
+\centering
+\bicaption{核心操作的复杂度汇总}{Complexity summary of core operations}
+\label{tab:complexity}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{4.8cm}C{2.8cm}C{2.2cm}X}
+\toprule
+操作 & 时间复杂度 & 空间复杂度 & 依据 \\
+\midrule
+\term{insert}（单次） & $O(n)$ & $O(1)$ & 单次顺序扫描定位 \\
+\term{append} & $O(1)$ & $O(1)$ & 尾指针直接挂接 \\
+\file{parsePoly}（$k$ 项） & $O(k\cdot n)$ 最坏 $O(k^2)$ & $O(n)$ & 每项调用一次 \term{insert} \\
+\term{toString} & $O(n)$ & $O(n)$ & 收集数组后逆序拼接 \\
+\file{polyAdd} / \file{polySub} & $O(m+n)$ & $O(m+n)$ & 双指针归并，见式~\eqref{eq:add-complexity} \\
+\file{polyMul} & 最坏 $O(m^2n^2)$ & $O(r)$ & 见式~\eqref{eq:mul-complexity} \\
+\file{polyDiv} & 轮数 $K\le \deg A-\deg B+1$，每轮含乘法与减法 & $O(r)$ & 见式~\eqref{eq:div-iters} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\input{sections/04-flow}
