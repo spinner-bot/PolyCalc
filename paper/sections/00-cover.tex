@@ -23,19 +23,18 @@
 
 \vspace{0.85cm}
 
-\begin{tikzpicture}
-  \node[fill=accent, text=white, rounded corners=2pt, inner xsep=14pt, inner ysep=5pt,
-        font=\zihao{4}\heiti] (badge) {课程设计报告 \quad Course Design Report};
-\end{tikzpicture}
+{\large\heiti\color{accent} 课程设计报告 \quad \itshape\mdseries Course Design Report \par}
+\vspace{0.15cm}
+{\color{rulecolor}\rule{6.2cm}{0.5pt}}
 
-\vspace{0.75cm}
+\vspace{0.95cm}
 
-{\heiti\zihao{1}\bfseries \ProjectTitle \par}
+{\heiti\zihao{0}\bfseries \ProjectTitle \par}
+\vspace{0.35cm}
+{\zihao{3} \ProjectSubtitle \par}
 \vspace{0.25cm}
-{\Large \ProjectSubtitle \par}
-\vspace{0.2cm}
 {\normalsize\itshape\color{accent!85!black} \ProjectTitleEN \par}
-\vspace{0.04cm}
+\vspace{0.06cm}
 {\small\itshape\color{accent!85!black} \ProjectSubtitleEN \par}
 
 \vspace{0.55cm}
@@ -50,16 +49,16 @@
 \toprule
 {\heiti 姓名 / Name} & {\heiti 学号 / Student ID} & {\heiti 角色 / Role} \\
 \midrule
-\LeaderName & \LeaderID & 队长（PM） \\
-\MemberAName & \MemberAID & 成员 \\
-\MemberBName & \MemberBID & 成员 \\
+\LeaderName & \LeaderID & 项目组长（PM） \\
+\MemberAName & \MemberAID & 项目组成员 \\
+\MemberBName & \MemberBID & 项目组成员 \\
 \bottomrule
 \end{tabular}\par}
 
 \vfill
 
-{\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{r@{\quad}l}
+{\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{L{4.3cm}L{7.3cm}}
 {\heiti 指导教师 / Supervisor} & \TeacherName \\
 {\heiti 完成日期 / Date} & \SubmitDate \quad / \quad \SubmitDateEN \\
 \end{tabular}\par}
