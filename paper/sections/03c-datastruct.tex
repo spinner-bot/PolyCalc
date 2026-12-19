@@ -1,0 +1,125 @@
+% ============================================================================
+% 3.3 数据结构的设计与定义
+% ============================================================================
+\subsection{数据结构的设计与定义}
+
+\subsubsection{多项式结点的定义}
+
+多项式的每一项由“系数”和“指数”唯一确定，再用一个指针把所有项按指数升序串成单链表。结点类型 \term{Term} 的定义如下：
+
+\begin{lstlisting}[language=C++,caption={多项式结点 \texttt{Term} 的定义（\texttt{src/main.cpp}）}]
+struct Term {
+    double coef;        // 系数（double，可正可负可小数）
+    int    exp;         // 指数（非负整数，0 表示常数项）
+    Term*  next;        // 后继指针（按 exp 升序）
+    Term(double c, int e, Term* n) : coef(c), exp(e), next(n) {}
+};
+\end{lstlisting}
+
+\begin{itemize}
+  \item \textbf{系数用 \term{double}}：题目要求处理一元多项式，系数允许整数与小数，减法与乘法会产生更大的数值范围；用浮点数可以覆盖整数与小数两类输入。代价是“等于零”的判定需要阈值（见第~\ref{sec:eps} 节）。
+  \item \textbf{指数用 \term{int}}：指数是非负整数，在解析阶段已被限制为不超过 $10^6$，\term{int} 的表示范围完全够用。
+  \item \textbf{next 指针}：单链表只需要向后遍历。所有需要“从高次到低次”输出或访问最高次项的场景，都可以借助尾指针或临时数组完成，无需双向链表带来的额外空间与维护成本。
+\end{itemize}
+
+\subsubsection{多项式类的定义}
+
+在结点之上封装 \term{Poly} 类，对外提供“多项式”这一抽象数据类型的操作集合：
+
+\begin{lstlisting}[language=C++,caption={多项式类 \texttt{Poly} 的公开接口（节选）}]
+class Poly {
+public:
+    Poly();
+    ~Poly();                                   // 析构：释放全部结点
+    Poly(const Poly& other);                   // 拷贝构造：深拷贝
+    Poly(Poly&& other) noexcept;               // 移动构造：接管指针
+    Poly& operator=(const Poly& other);        // 拷贝赋值
+    Poly& operator=(Poly&& other) noexcept;    // 移动赋值
+
+    bool   isZero()  const { return head_ == nullptr; }
+    int    degree()  const { return tail_ ? tail_->exp : -1; }
+    double leadCoef()const { return tail_ ? tail_->coef : 0.0; }
+    int    leadExp() const { return tail_ ? tail_->exp : -1; }
+    const Term* begin() const { return head_; }
+
+    void insert(double coef, int exp);         // 有序插入 + 合并同类项
+    void append(double coef, int exp);         // 尾部追加
+    void negate();                             // 全部系数取反
+    void clear();                              // 释放全部结点
+    int  count() const;
+    std::wstring toString(bool descending = true) const;
+private:
+    Term* head_;    // 最低次项（空表时为 nullptr）
+    Term* tail_;    // 最高次项（空表时为 nullptr）
+};
+\end{lstlisting}
+
+\subsubsection{关键不变量}
+
+\term{Poly} 的任何公开操作返回后，都必须满足以下四条不变量。它们既是算法正确性的依据，也是各项操作在边界处必须维护的约束：
+
+\begin{table}[htbp]
+\centering
+\caption{\texttt{Poly} 的四条不变量}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{C{1.2cm}L{4.4cm}X}
+\toprule
+编号 & 不变量 & 含义与维护方式 \\
+\midrule
+I1 & 链表按指数\textbf{严格升序} & 相邻结点指数互不相同；\term{insert} 按序定位，\term{append} 只在表尾追加更大指数的项 \\
+I2 & 不存在系数为 0 的结点 & \term{insert}/\term{append} 入口即丢弃近似零系数；合并后若系数抵消，\term{insert} 立即调用 \term{removeNode} 摘除结点 \\
+I3 & 空链表 $\Leftrightarrow$ 零多项式 & \term{isZero()} 仅判断 \term{head_ == nullptr}；零多项式输出为 \texttt{0}，次数约定为 $-1$ \\
+I4 & \term{tail_} 始终指向最后一个结点 & 空表时 \term{tail_ == nullptr}；插入、追加、删除结点时同步更新 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+这四条不变量带来的直接好处是：\term{degree()} 与 \term{leadCoef()} 可以在 $O(1)$ 时间内通过尾指针得到；加法与减法无需排序即可直接归并；格式输出时也不必担心出现“$0x^3$”这样的零系数项。
+
+\subsubsection{存储选型比较}
+
+为什么采用“按指数升序、带尾指针的单链表”，而不是其他常见结构？表~\ref{tab:compare} 从本课题真正会频繁发生的操作出发进行比较。
+
+\begin{table}[htbp]
+\centering
+\caption{多项式存储表示的比较}
+\label{tab:compare}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{3.3cm}C{2.2cm}C{2.2cm}C{2.2cm}X}
+\toprule
+表示方式 & 稀疏高次（如 $x^{100000}$） & 插入并合并同类项 & 加/减运算 & 说明 \\
+\midrule
+定长/稠密数组 & 极差，浪费 $10^5$ 个槽 & $O(n)$ 但扩容拷贝 & $O(\max\deg)$ & 次数上限不确定，内存不可控 \\
+\texttt{std::vector} 动态数组 & 仍按次数分配空间 & 需维护有序，插入 $O(n)$ & $O(m+n)$ & 稀疏输入空间浪费严重，且掩盖手写链表这一考点 \\
+无序单链表 & 空间紧凑 & 每次 $O(n)$ 查找 & 需先排序 $O((m+n)\log)$ & 递增场景下合并遍历不便 \\
+\textbf{按指数升序单链表} & \textbf{仅存非零项，空间 $O(n)$} & \textbf{\term{insert} 一次扫描 $O(n)$} & \textbf{双指针归并 $O(m+n)$} & 本程序采用：空间与操作都贴合题目 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+在本课题中，多项式既可能很稠密（几十项），也可能高度稀疏（例如 $x^{100000}-1$ 只有两项）。升序单链表只保存非零项，空间占用与项数成正比；同时“有序”这一特点让加减法自然地化为一次线性扫描，乘法与除法的实现也建立在有序插入的基础之上。
+
+\subsubsection{为什么多存一个尾指针}
+
+仅用头指针的单链表也能完成所有功能，但程序中额外维护了 \term{tail_} 指针，原因有三：
+
+\begin{itemize}
+  \item \term{append} 从 $O(n)$ 变为 $O(1)$：归并加法和拷贝构造都会大量调用尾部追加，带尾指针可避免每次从头遍历；
+  \item \term{degree()}、\term{leadCoef()}、\term{leadExp()} 变为 $O(1)$，除法循环条件与每轮商项的计算都依赖最高次项；
+  \item 删除尾结点时（例如最高次项抵消为零）可以直接通过 \term{prev} 更新 \term{tail_}，不需要再次从头查找前驱。
+\end{itemize}
+
+当然，多一个指针也意味着更多需要同步维护的状态：\term{insert}、\term{append}、\term{removeNode}、\term{clear} 与移动语义都必须保证 I4 成立。这一“用少量维护复杂度换取得常数级操作”的取舍贯穿整个链表核心。
+
+\subsubsection{内存管理：RAII 与五法则}
+
+\term{Poly} 直接持有堆上分配的 \term{Term} 结点，因此必须完整实现“三/五法则”，避免浅拷贝导致的重复释放与内存泄漏：
+
+\begin{itemize}
+  \item \textbf{析构函数}：调用 \term{clear()} 逐个删除结点，而不是递归析构（链表可能很长，迭代释放不会加深调用栈）；
+  \item \textbf{拷贝构造}：按顺序遍历 \term{other} 并 \term{append} 复制每个结点，得到彼此独立的深拷贝；
+  \item \textbf{拷贝赋值}：先判断自赋值，再 \term{clear()} 释放原有结点，最后 \term{copyFrom} 深拷贝；
+  \item \textbf{移动构造 / 移动赋值}：直接接管 \term{head_} 与 \term{tail_}，并把源对象的两个指针置空，代价 $O(1)$ 且不会留下悬空指针。
+\end{itemize}
+
+此外，\term{removeNode} 是一个私有辅助函数：它在删除目标结点时同时处理三种情况——目标在表头（更新 \term{head_}）、目标在表尾（更新 \term{tail_} 为 \term{prev}）、目标在中间（令 \term{prev->next} 跨过目标）。所有“删除零系数项”的动作都只经过这一处出口，保证了 I1--I4 在删除路径上不被破坏。
