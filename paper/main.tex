@@ -5,7 +5,7 @@
 % ============================================================================
 \documentclass[UTF8,a4paper,zihao=-4,twoside,openany]{ctexrep}
 
-\usepackage[a4paper,inner=2.6cm,outer=2.6cm,top=2.5cm,bottom=2.5cm,headheight=24pt,footskip=1.1cm]{geometry}
+\usepackage[a4paper,inner=2.6cm,outer=2.6cm,top=2.5cm,bottom=2.5cm,headheight=26pt,footskip=1.1cm]{geometry}
 \usepackage{graphicx}
 \usepackage{adjustbox}
 \usepackage{booktabs}
@@ -82,11 +82,16 @@
   chapter/name        = {第,章},
   chapter/number      = \arabic{chapter},
   chapter/aftername   = \quad,
-  chapter/beforeskip  = 8pt,
-  chapter/afterskip   = 26pt,
+  chapter/beforeskip  = 20pt,
+  chapter/afterskip   = 38pt,
   chapter/pagestyle   = fancy,
   section/format      = {\raggedright\heiti\zihao{4}\color{accent}},
-  subsection/format   = {\raggedright\heiti\zihao{-4}},
+  section/beforeskip  = 22pt plus 4pt minus 2pt,
+  section/afterskip   = 12pt,
+  subsection/beforeskip = 16pt plus 3pt minus 2pt,
+  subsection/afterskip  = 9pt,
+  subsubsection/beforeskip = 12pt plus 2pt,
+  subsubsection/afterskip  = 7pt,
   subsubsection/format= {\raggedright\heiti\zihao{-4}},
 }
 \setcounter{secnumdepth}{3}
@@ -100,10 +105,15 @@
 \numberwithin{equation}{chapter}
 
 % ---------------------------- 页眉页脚 ----------------------------
+% 用独立于页码计数器（重置后可能改变奇偶性）的物理页奇偶标志
+% 决定页眉左右：物理奇数页（右手页）显示章标题，物理偶数页显示项目名。
+\newif\ifphysodd
+\physoddtrue
+\AddToHook{shipout/after}{\ifphysodd\global\physoddfalse\else\global\physoddtrue\fi}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[CE]{\small\color{accent}PolyCalc 计算器}
-\fancyhead[CO]{\small\color{accent}\leftmark}
+\fancyhead[L]{\ifphysodd\else\small\color{accent}PolyCalc 计算器\fi}
+\fancyhead[R]{\ifphysodd\small\color{accent}\leftmark\fi}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulecolor}\leaders\hrule height \headrulewidth\hfill}}
@@ -121,20 +131,21 @@
   labelsep=quad,
   justification=centering,
   singlelinecheck=false,
-  skip=7pt
+  skip=10pt
 }
 % 双语题注：中文一行 + 英文一行
 \newcommand{\bicaption}[2]{\caption[#1]{#1\\[2pt]{\normalfont\small #2}}}
 
 % ---------------------------- 浮动体间距 ----------------------------
-\setlength{\textfloatsep}{20pt plus 5pt minus 4pt}
-\setlength{\intextsep}{16pt plus 4pt minus 3pt}
-\setlength{\floatsep}{16pt plus 4pt minus 3pt}
+\setlength{\textfloatsep}{28pt plus 6pt minus 4pt}
+\setlength{\intextsep}{24pt plus 5pt minus 4pt}
+\setlength{\floatsep}{24pt plus 5pt minus 4pt}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}
-\renewcommand{\floatpagefraction}{0.72}
-\renewcommand{\arraystretch}{1.3}
+\renewcommand{\floatpagefraction}{0.78}
+\renewcommand{\arraystretch}{1.35}
+\setlength{\parskip}{3pt plus 1pt minus 0.5pt}
 \setlength{\emergencystretch}{2.5em}
 
 % ---------------------------- 表格列类型 ----------------------------
@@ -168,8 +179,8 @@
   extendedchars=true,
   xleftmargin=1.2em,
   framexleftmargin=1.2em,
-  aboveskip=10pt,
-  belowskip=10pt
+  aboveskip=16pt,
+  belowskip=16pt
 }
 
 % ---------------------------- 列表样式 ----------------------------
@@ -178,7 +189,7 @@
 
 % ---------------------------- 分卷页 ----------------------------
 \newcommand{\partdivider}[4]{%
-  \cleardoublepage
+  \clearpage
   \phantomsection
   \addcontentsline{toc}{part}{#1.\quad #2 / #3}
   \thispagestyle{empty}
@@ -194,26 +205,16 @@
   \markboth{#4}{}%
 }
 
-\makeatletter
-\renewcommand{\cleardoublepage}{\clearpage
-  \if@twoside
-    \ifodd\c@page\else
-      \hbox{}\thispagestyle{empty}\newpage
-      \if@twocolumn\hbox{}\newpage\fi
-    \fi
-  \fi}
-\makeatother
-
 \begin{document}
 
 \pagenumbering{Alph}
 \input{sections/00-cover}
 
-\cleardoublepage
+\clearpage
 \pagenumbering{Roman}
 \input{sections/00-abstract}
 
-\cleardoublepage
+\clearpage
 \tableofcontents
 \clearpage
 
