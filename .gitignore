@@ -29,3 +29,7 @@ paper/*.fls
 paper/*.fdb_latexmk
 # 本地编译出的含身份信息 PDF
 paper/main.pdf
+
+# 报告插图需要纳入版本管理（覆盖上面的 *.png 规则）
+!paper/figures/
+!paper/figures/*.png
