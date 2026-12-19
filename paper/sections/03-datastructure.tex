@@ -1,0 +1,242 @@
+% ============================================================================
+% 第 3 章 数据结构设计 / Data Structure Design
+% ============================================================================
+\chapter{数据结构设计 / Data Structure Design}
+\label{ch:ds}
+
+\section{表示方案的选择与比较 / Choice of Representation}
+
+设一元多项式记为
+\begin{equation}
+  P(x)=\sum_{i=1}^{n} a_i x^{e_i},\qquad 0\le e_1<e_2<\cdots<e_n,\quad a_i\ne 0 .
+  \label{eq:poly-def}
+\end{equation}
+其中 $n$ 为非零项数，$e_i$ 为严格递增的非负整数指数，$a_i$ 为系数。当 $n=0$ 时称 $P$ 为零多项式，约定其次数 $\deg P=-1$（式~\eqref{eq:poly-def} 的存储形式即对应链表中按 $e_i$ 升序排列的 $n$ 个结点）。
+
+对存储方案的评价应围绕本课题真正频繁发生的操作展开：按任意顺序插入并合并同类项、两多项式加减、乘法产生大量重复指数项需要合并、按次数消元的长除法，以及稀疏高次输入下的空间占用。表~\ref{tab:compare} 对四类常见表示进行了比较。
+
+\begin{table}[htbp]
+\centering
+\bicaption{多项式存储表示的比较}{Comparison of polynomial storage representations}
+\label{tab:compare}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{L{3.0cm}C{2.3cm}C{2.2cm}C{2.0cm}X}
+\toprule
+表示方式 & 稀疏高次空间 & 插入并合并同类项 & 加 / 减运算 & 评价 \\
+\midrule
+定长 / 稠密数组 & $O(\deg P)$，浪费严重 & $O(n)$，但需处理扩容 & $O(\max\deg P)$ & 空间取决于次数，无法适应高次稀疏输入 \\
+动态数组 \term{std::vector} & $O(\deg P)$ & 有序维护 $O(n)$ & $O(m+n)$ & 仍按次数分配，且以库容器替代链表实现，脱离课程设计考察目标 \\
+无序单链表 & $O(n)$ & 每次查找 $O(n)$ & 需先排序，$O((m+n)\log(m+n))$ & 合并同类项与归并均不便利 \\
+\textbf{按指数升序单链表} & $\bm{O(n)}$ & 单次扫描 $O(n)$ & $\bm{O(m+n)}$ 归并 & 本文采用：空间与项数成正比，有序性直接服务于归并与长除法 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+本文选择按指数严格升序的单链表作为唯一表示，主要依据如下：
+
+\begin{enumerate}
+  \item \textbf{空间与项数成正比}：链表仅保存非零项，稀疏多项式 $x^{100000}-1$ 只占 2 个结点，与最高次数无关；
+  \item \textbf{有序性带来算法简化}：指数升序使两个多项式的加、减可退化为一次线性归并；最高次项位于表尾，配合尾指针可在 $O(1)$ 时间内读取次数与首项系数，直接服务于除法循环条件与商项计算；
+  \item \textbf{合并同类项具有统一落点}：所有插入均经有序插入原语完成，指数相同的项在定位过程中自然相遇并合并，抵消为零的结点在同一位置摘除。
+\end{enumerate}
+
+\section{多项式结点与抽象数据类型 / Node and Abstract Data Type}
+
+\subsection{结点类型}
+
+链表的每个结点对应多项式的一个非零项，定义如下：
+
+\begin{lstlisting}[language=C++,caption={多项式结点 \texttt{Term}（节选自 \texttt{src/main.cpp}）}]
+struct Term {
+    double coef;        // 系数（double，可正可负可小数）
+    int    exp;         // 指数（非负整数，0 表示常数项）
+    Term*  next;        // 后继指针（按 exp 升序）
+    Term(double c, int e, Term* n) : coef(c), exp(e), next(n) {}
+};
+\end{lstlisting}
+
+在 64 位平台上，按自然对齐后单个结点占 24 字节：\term{double} 系数 8 字节，\term{int} 指数 4 字节，填充 4 字节，\term{Term*} 指针 8 字节。结点内存布局与一条示例链表（$3x^2-2x+1$ 按指数升序存储为 $1\to -2x\to 3x^2$）如图~\ref{fig:linkedlist} 所示。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, font=\footnotesize,
+  cell/.style={draw=accent!70!black, fill=accentlight, minimum width=0.85cm, minimum height=0.72cm, inner sep=0pt, anchor=center},
+  head/.style={draw=accent, fill=accent, text=white, minimum width=1.0cm, minimum height=0.72cm, font=\footnotesize\ttfamily},
+  arr/.style={-{Stealth[length=2.0mm]}, line width=0.7pt, draw=accent!85!black},
+  lab/.style={font=\scriptsize, text=accent!85!black}
+]
+  % 字段名说明（位于第一个结点上方）
+  \node[font=\tiny, align=center, text=accent!85!black] at (0.425,0.78) {coef\\系数};
+  \node[font=\tiny, align=center, text=accent!85!black] at (1.275,0.78) {exp\\指数};
+  \node[font=\tiny, align=center, text=accent!85!black] at (2.125,0.78) {next\\指针};
+
+  % head / tail 指针
+  \node[head] (head) at (-1.45,0) {\term{head_}};
+  \node[head] (tail) at (9.25,-0.85) {\term{tail_}};
+
+  % 三个结点
+  \foreach \i/\c/\e/\x in {0/1/0/0, 1/-2/1/2.9, 2/3/2/5.8} {
+    \node[cell] (c\i) at (\x+0.425,0) {\c};
+    \node[cell] (e\i) at (\x+1.275,0) {\e};
+    \node[cell, fill=white] (n\i) at (\x+2.125,0) {};
+  }
+  \draw[arr] (head.east) -- (c0.west);
+  \draw[arr] (n0.center) -- (c1.west);
+  \draw[arr] (n1.center) -- (c2.west);
+  \draw[arr] (n2.center) -- (8.55,0) |- (tail.west);
+  \node[font=\scriptsize] at (n2.center) {$\varnothing$};
+  \draw[arr, dashed, draw=palGray] (tail.north) -- ++(0,0.55) -| ([yshift=-0.05cm]n2.south);
+
+  % 下方定位标注
+  \node[lab] at (1.35,-1.15) {最低次项 / Lowest term};
+  \node[lab] at (6.55,-1.55) {最高次项 / Highest term};
+\end{tikzpicture}
+\bicaption{升序单链表存储示例：$3x^2-2x+1$}{Sorted singly linked list storing $3x^2-2x+1$}
+\label{fig:linkedlist}
+\end{figure}
+
+\subsection{抽象数据类型}
+
+在结点之上封装多项式类 \term{Poly}，对外提供抽象数据类型\footnote{抽象数据类型（abstract data type, ADT）指由一组值及定义于其上的操作组成的数学模型，使用方只依赖操作语义而不依赖内部表示。}接口。其公开成员如表~\ref{tab:poly-api} 所示，私有成员为头指针 \term{head_}、尾指针 \term{tail_} 及两个辅助函数 \term{copyFrom} 与 \term{removeNode}。
+
+\begin{table}[htbp]
+\centering
+\bicaption{\texttt{Poly} 的主要公开接口}{Main public interface of \texttt{Poly}}
+\label{tab:poly-api}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{4.6cm}C{1.6cm}X}
+\toprule
+成员函数 & 复杂度 & 语义说明 \\
+\midrule
+\term{insert(coef, exp)} & $O(n)$ & 按指数有序插入；命中同指数项时合并，合并为零则删除结点 \\
+\term{append(coef, exp)} & $O(1)$ & 在表尾追加指数更大的项（调用方保证有序） \\
+\term{negate()} & $O(n)$ & 全部系数取反，供减法复用 \\
+\term{clear()} & $O(n)$ & 迭代释放全部结点，头尾指针置空 \\
+\term{isZero()} & $O(1)$ & 判断是否为空表（零多项式） \\
+\term{degree()}, \term{leadCoef()}, \term{leadExp()} & $O(1)$ & 读取尾结点得到次数、最高次项系数与指数 \\
+\term{count()} & $O(n)$ & 统计非零项数 \\
+\term{toString(descending)} & $O(n)$ & 按降序（默认）或升序格式化为规范字符串 \\
+\term{begin()} & $O(1)$ & 返回只读首结点指针，供上层遍历 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{关键不变量 / Key Invariants}
+
+\term{Poly} 的任意公开操作返回后都必须满足表~\ref{tab:invariants} 所列四条不变量。它们是所有算法推理的前提，也是各操作在边界处必须维护的约束。
+
+\begin{table}[htbp]
+\centering
+\bicaption{\texttt{Poly} 的四条不变量}{Four invariants of \texttt{Poly}}
+\label{tab:invariants}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{C{1.1cm}L{4.1cm}X}
+\toprule
+编号 & 不变量 & 含义与维护方式 \\
+\midrule
+I1 & 链表按指数严格升序 & 相邻结点指数互不相同；\term{insert} 按序定位，\term{append} 仅在表尾追加更大指数项 \\
+I2 & 不存在系数为零的结点 & \term{insert}/\term{append} 入口丢弃近似零系数；合并后若系数落入阈值，\term{insert} 调用 \term{removeNode} 摘除 \\
+I3 & 空链表 $\Leftrightarrow$ 零多项式 & \term{isZero()} 仅判断 \term{head_ == nullptr}；零多项式输出为 0，次数约定为 $-1$ \\
+I4 & \term{tail_} 指向最后一个结点 & 空表时 \term{tail_ == nullptr}；插入、追加、删除时同步更新 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+四条不变量与操作之间的依赖关系体现在：归并加法依赖 I1 保证两个输入链表有序；除法循环条件与商项计算依赖 I2 保证最高次项系数非零；输出格式化依赖 I3 统一处理零多项式；次数与首项系数的 $O(1)$ 查询依赖 I4。
+
+\section{基本操作原语 / Primitive Operations}
+
+链表的全部结构性修改都集中于少数原语。\term{insert} 是其中最关键的一个，它同时承担有序定位与同类项合并两项职责：
+
+\begin{lstlisting}[language=C++,caption={\texttt{Poly::insert} 的实现}]
+void Poly::insert(double coef, int exp) {
+    if (std::fabs(coef) < kEps) return;      // I2: 零系数项不入表
+    Term* prev = nullptr;
+    Term* cur  = head_;
+    while (cur && cur->exp < exp) { prev = cur; cur = cur->next; }
+    if (cur && cur->exp == exp) {            // 命中同类项：合并
+        cur->coef += coef;
+        if (std::fabs(cur->coef) < kEps) removeNode(prev, cur);
+    } else {                                 // 未命中：在 prev 与 cur 之间插入
+        Term* node = new Term(coef, exp, cur);
+        if (prev) prev->next = node; else head_ = node;
+        if (!cur) tail_ = node;              // I4: 插在表尾时更新尾指针
+    }
+}
+\end{lstlisting}
+
+\term{insert} 在未命中指数相同项时，根据定位游标 \term{prev}、\term{cur} 的位置对应四种指针更新情形：空表插入、表头插入、中间插入与表尾插入；命中同类项时则可能触发结点删除。四种插入情形的指针变化如图~\ref{fig:insert-cases} 所示。
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[x=1cm,y=1cm, font=\scriptsize,
+  nd/.style={draw=accent!70!black, fill=accentlight, rounded corners=1.5pt, minimum width=1.15cm, minimum height=0.55cm, inner sep=1pt, font=\scriptsize\ttfamily},
+  new/.style={draw=palOrange!85!black, fill=palOrange!22, rounded corners=1.5pt, minimum width=1.15cm, minimum height=0.55cm, inner sep=1pt, font=\scriptsize\ttfamily},
+  arr/.style={-{Stealth[length=1.6mm]}, line width=0.6pt, draw=accent!85!black},
+  ttl/.style={font=\scriptsize\bfseries, text=accent}
+]
+  % (a) 空表
+  \node[ttl] at (-5.1,1.15) {(a) 空表 / Empty};
+  \node[new] (a0) at (-4.6,0.4) {node};
+  \draw[arr] (-5.14,0.4) node[left, font=\scriptsize\ttfamily]{head\_} -- (a0.west);
+  \draw[arr] (-4.08,0.4) node[right, font=\scriptsize\ttfamily]{tail\_} -- (a0.east);
+
+  % (b) 头插
+  \node[ttl] at (-1.9,1.15) {(b) 头插 / Head};
+  \node[new] (b0) at (-2.7,0.4) {node};
+  \node[nd]  (b1) at (-1.35,0.4) {cur};
+  \draw[arr] (b0) -- (b1);
+  \draw[arr] (-3.25,0.4) node[left, font=\scriptsize\ttfamily]{head\_} -- (b0.west);
+
+  % (c) 中间插
+  \node[ttl] at (1.55,1.15) {(c) 中间插 / Middle};
+  \node[nd]  (c0) at (0.35,0.4) {prev};
+  \node[new] (c1) at (1.65,0.4) {node};
+  \node[nd]  (c2) at (2.95,0.4) {cur};
+  \draw[arr] (c0) -- (c1);
+  \draw[arr] (c1) -- (c2);
+
+  % (d) 尾插
+  \node[ttl] at (5.15,1.15) {(d) 尾插 / Tail};
+  \node[nd]  (d0) at (4.15,0.4) {prev};
+  \node[new] (d1) at (5.5,0.4) {node};
+  \draw[arr] (d0) -- (d1);
+  \draw[arr] (d1.east) -- (6.0,0.4) node[right, font=\scriptsize\ttfamily]{tail\_};
+
+  % 下方说明
+  \node[align=left, anchor=west, font=\scriptsize] at (-5.6,-0.55)
+    {命中同类项时（\texttt{cur->exp == exp}）：\texttt{cur->coef += coef}，若 $|$\texttt{cur->coef}$|<kEps$ 则调用 \texttt{removeNode(prev, cur)}，\\
+     按 \texttt{prev} 是否为空、\texttt{cur} 是否为表尾分别更新 \texttt{head\_}、\texttt{tail\_} 与 \texttt{prev->next}。};
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{\texttt{insert} 的四种指针更新情形}{Four pointer-update cases of \texttt{insert}}
+\label{fig:insert-cases}
+\end{figure}
+
+删除操作由私有辅助函数 \term{removeNode} 统一完成：
+
+\begin{lstlisting}[language=C++,caption={\texttt{Poly::removeNode} 的指针同步}]
+void Poly::removeNode(Term* prev, Term* cur) {
+    if (prev) prev->next = cur->next; else head_ = cur->next;
+    if (tail_ == cur) tail_ = prev;
+    delete cur;
+}
+\end{lstlisting}
+
+该函数必须同时处理删除表头（\term{prev} 为空，更新 \term{head_}）、删除表尾（\term{tail_ == cur}，更新 \term{tail_}）与删除中间结点三种情形；若遗漏任一情形，I3 或 I4 将被破坏，后续的空表判定与次数查询随之出错。把所有零系数项的删除集中到这一出口，使删除路径上的不变量维护具有唯一性。
+
+\term{append} 仅用于已知新项指数不小于当前最大指数的场景（如归并结果写入、拷贝构造），其实现直接挂接在 \term{tail_} 之后并更新尾指针，时间复杂度 $O(1)$。\term{negate} 遍历链表将系数取反，供减法复用。
+
+\section{内存管理与值语义 / Memory Management and Value Semantics}
+
+\term{Poly} 直接持有堆上分配的结点，因此必须完整实现拷贝构造、移动构造、拷贝赋值、移动赋值与析构函数（即 C++ 的“五法则”\footnote{C++11 起，“三法则”扩展为“五法则”（Rule of Five）：若一个类需要自定义析构函数、拷贝构造函数或拷贝赋值运算符，通常也应一并定义移动构造函数与移动赋值运算符，以避免不必要的深拷贝并保持资源管理正确。}），并遵循资源获取即初始化（RAII）原则：
+
+\begin{itemize}
+  \item \textbf{深拷贝}：拷贝构造与拷贝赋值依次遍历源链表并调用 \term{append} 复制每个结点，新旧对象各自拥有独立的结点集合；拷贝赋值在释放原有结点后复制，并检查自赋值。
+  \item \textbf{移动接管}：移动构造与移动赋值仅复制 \term{head_}、\term{tail_} 两个指针并将源对象置空，复杂度 $O(1)$。运算函数返回局部结果时，移动语义避免了整条链表的复制。
+  \item \textbf{迭代释放}：析构函数调用 \term{clear()} 沿 \term{next} 逐个删除结点，不使用递归析构，避免长链表在析构时加深调用栈。
+\end{itemize}
+
+\enlargethispage{5\baselineskip}
+上述语义使 \term{Poly} 成为一个自管理资源的普通值类型：调用方可以像使用内置类型一样按值传递、返回与赋值，而无需显式管理结点生命周期。这也是运算解析层能够以纯函数风格表达算法的基础。
