@@ -1,0 +1,93 @@
+% ============================================================================
+% 3.2 系统模块划分
+% ============================================================================
+\subsection{系统模块划分}
+
+\subsubsection{物理文件与逻辑模块}
+
+项目在物理上由三个源文件与一组资源文件组成，但真正的“模块”是按职责划分的逻辑单元。主程序 \file{src/main.cpp} 是单翻译单元，内部按注释导航分为三段（见表~\ref{tab:modules}），演示控制器 \file{src/import\_demo.cpp} 则是与主程序完全解耦的独立可执行程序，通过跨进程窗口消息与主程序交互。
+
+\begin{table}[htbp]
+\centering
+\caption{逻辑模块划分与职责}
+\label{tab:modules}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{C{1.5cm}L{2.4cm}X L{3.6cm}}
+\toprule
+编号 & 模块 & 主要职责 & 对外接口 \\
+\midrule
+1 & 链表核心 \newline ChainCore & 结点结构 \term{Term}、多项式类 \term{Poly}、有序插入与合并同类项、尾部追加、取反、清空、计数/次数/首项系数查询、拷贝与移动语义 & \term{insert}、\term{append}、\term{negate}、\term{clear}、\term{degree}、\term{leadCoef} \\
+2 & 运算解析 \newline CalcParse & 多项式加法、减法、乘法、长除法；输入全角归一化、表达式解析；结果的规范格式化输出 & \file{polyAdd}、\file{polySub}、\file{polyMul}、\file{polyDiv}、\file{parsePoly}、\term{toString} \\
+3 & 界面集成 \newline UIInteg & Win32 窗口与控件的创建、DPI 缩放、消息回调 \file{WndProc}、按钮调度 \file{doOperation}、异常捕获与状态栏提示、双入口启动 & \file{doOperation}、\file{WndProc}、\file{RunApp} \\
+4 & 演示控制器 \newline DemoDriver & 独立可执行程序：读取演示数据、向主窗口注入输入并触发按钮、回收结果、批量写入结果文件 & 独立进程，无代码级接口（窗口消息耦合） \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{调用关系}
+
+模块之间是严格的\textbf{自下而上调用、单向依赖}：界面集成层调用运算解析层与链表核心层，运算解析层只调用链表核心层，链表核心层不依赖任何上层代码。演示控制器位于整个程序之外，只通过操作系统提供的窗口消息机制与主程序通信，因此它不会给主程序引入任何额外耦合。整体调用关系如图~\ref{fig:arch} 所示。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, line width=0.7pt, align=center, minimum width=3.1cm, minimum height=1.0cm, font=\small},
+  grp/.style={draw, dashed, rounded corners=5pt, inner sep=8pt, font=\small\bfseries},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=0.8pt},
+  >=Stealth
+]
+  % 外部
+  \node[box, fill=gray!10] (user) at (-6.0,0) {用户输入\\（文本框 / 按钮）};
+  \node[box, fill=gray!10] (file) at (5.6,0) {演示数据\\\texttt{演示数据.txt}};
+
+  % UIInteg
+  \node[box, fill=blue!8] (ui) at (-6.0,-2.2) {界面集成 UIInteg\\\texttt{WndProc / doOperation}};
+
+  % CalcParse
+  \node[box, fill=green!10] (math) at (-3.4,-4.6) {运算\\\texttt{polyAdd/Sub/Mul/Div}};
+  \node[box, fill=green!10] (parse) at (-6.6,-4.6) {解析与格式化\\\texttt{parsePoly / toString}};
+
+  % ChainCore
+  \node[box, fill=orange!15, minimum width=7.5cm] (core) at (-4.8,-7.0) {链表核心 ChainCore\\\texttt{Term / Poly / insert / append}};
+
+  % Demo driver
+  \node[box, fill=purple!8] (demo) at (5.6,-2.2) {演示控制器\\\texttt{import\_demo.exe}};
+  \node[box, fill=gray!10] (result) at (5.6,-4.6) {批量结果\\\texttt{批量结果.txt}};
+
+  % 箭头
+  \draw[arr] (user) -- (ui);
+  \draw[arr] (ui) -- (parse);
+  \draw[arr] (ui) -- (math);
+  \draw[arr] (parse) -- (core);
+  \draw[arr] (math) -- (core);
+  \draw[arr] (file) -- (demo);
+  \draw[arr] (result) -- (demo);
+  \draw[arr, dashed] (demo) -- node[above, font=\footnotesize] {窗口消息} (ui);
+
+  % 分组框
+  \node[grp, draw=blue!50, fit=(ui)(parse)(math)(core), inner sep=12pt, label={[font=\small\bfseries, blue!50!black]above:主程序 PolyCalc.exe（\texttt{src/main.cpp}）}] {};
+\end{tikzpicture}
+\caption{系统总体结构与调用关系。实线箭头表示函数调用/数据流向，虚线表示跨进程窗口消息}
+\label{fig:arch}
+\end{figure}
+
+\subsubsection{模块间契约}
+
+模块划分能否奏效，取决于边界上的契约是否清晰。三个主模块之间的契约可以概括为“\textbf{值进值出、异常报错、界面不碰指针}”：
+
+\begin{itemize}
+  \item \textbf{值语义传递}：\term{polyAdd} 等函数接受 \term{const Poly\&} 参数并返回新的 \term{Poly} 对象，调用方无需关心内部结点由谁分配与释放；\term{Poly} 的五法则实现保证拷贝、移动、赋值、析构都不会泄漏或二次释放。
+  \item \textbf{只读遍历}：\term{Poly::begin()} 返回 \term{const Term*}，界面层与运算层都只能读取链表，不能绕过 \term{insert}/\term{append} 修改结构，从接口层面守住“升序、无零项”的不变量。
+  \item \textbf{异常而非错误码}：解析与运算出错时抛出 \term{PolyError}（携带宽字符中文消息）。界面层在 \file{doOperation} 中统一捕获，显示到状态栏；核心层不需要知道“错误要显示在哪里”。
+  \item \textbf{单一调度出口}：所有按钮操作都汇聚到 \file{doOperation} 这一个函数：先取出两个输入框的文本并解析成 $P$、$Q$，再按按钮编号执行对应运算、拼装结果文本或捕获异常。界面分支因此很短，也保证了“清空之外所有操作都会先校验输入”的一致行为。
+\end{itemize}
+
+\subsubsection{为什么这样分层}
+
+把算法核心与界面隔离，并不是为了形式上的“模块化”，而是直接服务于本课程设计的三个现实需求：
+
+\begin{enumerate}
+  \item \textbf{可讲解性}：答辩时讲述算法只需要关注 ChainCore 与 CalcParse，术语（结点、指针、不变量、复杂度）不被 Win32 句柄和消息常量打断；
+  \item \textbf{可验证性}：由于运算函数只依赖 \term{Poly} 的公开接口，演示控制器只需模拟按钮与文本框，就能把整条“解析—运算—输出”链路当成黑盒做上千组批量测试；
+  \item \textbf{可维护性}：界面布局调整（例如 DPI 缩放、控件位置）不会触及任何算法代码；反过来优化乘法或除法也无需改动界面。
+\end{enumerate}
