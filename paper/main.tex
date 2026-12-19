@@ -1,12 +1,11 @@
 % ============================================================================
 % PolyCalc 数据结构课程设计报告
-% 编译：xelatex main.tex（跑两遍以生成目录与交叉引用）
-% 说明：含姓名学号的内容位于本地 identity.tex（已 .gitignore），
-%       缺失时使用占位符，仓库仍可独立编译。
+% 编译：xelatex main.tex（两遍，生成目录与交叉引用）
+% 身份信息位于本地 identity.tex（已 .gitignore），缺失时使用占位符。
 % ============================================================================
-\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+\documentclass[UTF8,a4paper,zihao=-4,twoside,openany]{ctexrep}
 
-\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage[a4paper,inner=2.6cm,outer=2.6cm,top=2.5cm,bottom=2.5cm,headheight=24pt,footskip=1.1cm]{geometry}
 \usepackage{graphicx}
 \usepackage{adjustbox}
 \usepackage{booktabs}
@@ -16,53 +15,139 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{amsmath,amssymb}
+\usepackage{bm}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage{caption}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,decorations.pathreplacing}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,decorations.pathreplacing,shapes.misc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
 
 % ---------------------------- 本地身份信息 ----------------------------
 \providecommand{\CourseName}{数据结构课程设计}
+\providecommand{\CourseNameEN}{Data Structures Course Design}
 \providecommand{\ProjectTitle}{PolyCalc 计算器}
+\providecommand{\ProjectTitleEN}{PolyCalc: A Univariate Polynomial Calculator}
 \providecommand{\ProjectSubtitle}{一元多项式的表示及运算}
-\providecommand{\SchoolName}{（学校）}
-\providecommand{\TeacherName}{（指导教师）}
+\providecommand{\ProjectSubtitleEN}{Representation and Arithmetic of Univariate Polynomials}
+\providecommand{\SchoolName}{河海大学}
+\providecommand{\SchoolNameEN}{Hohai University}
+\providecommand{\CollegeName}{人工智能与自动化学院}
+\providecommand{\CollegeNameEN}{School of Artificial Intelligence and Automation}
+\providecommand{\ClassName}{智能科学与技术 2025 级 2 班}
+\providecommand{\ClassNameEN}{Intelligent Science and Technology, Class 2, Grade 2025}
+\providecommand{\TeacherName}{吴云燕}
 \providecommand{\SubmitDate}{2026 年 12 月}
-\providecommand{\LeaderName}{（组长姓名）}
+\providecommand{\SubmitDateEN}{December 2026}
+\providecommand{\TeamName}{PolyCalc 团队}
+\providecommand{\TeamNameEN}{PolyCalc Team}
+\providecommand{\LeaderName}{（队长姓名）}
 \providecommand{\LeaderID}{（学号）}
-\providecommand{\LeaderWork}{项目统筹、链表核心}
-\providecommand{\MemberAName}{（组员姓名）}
+\providecommand{\LeaderWork}{项目统筹、数据结构与核心算法}
+\providecommand{\MemberAName}{（成员姓名）}
 \providecommand{\MemberAID}{（学号）}
-\providecommand{\MemberAWork}{运算与解析}
-\providecommand{\MemberBName}{（组员姓名）}
+\providecommand{\MemberAWork}{系统实现与测试}
+\providecommand{\MemberBName}{（成员姓名）}
 \providecommand{\MemberBID}{（学号）}
-\providecommand{\MemberBWork}{界面集成}
+\providecommand{\MemberBWork}{界面设计与文档整理}
 \IfFileExists{identity.tex}{\input{identity.tex}}{}
 
-% ---------------------------- 版式与样式 ----------------------------
+% ---------------------------- 色彩体系 ----------------------------
+\definecolor{accent}{HTML}{2F5D7C}
+\definecolor{accentlight}{HTML}{E9F0F5}
+\definecolor{rulecolor}{HTML}{B8C8D4}
+\definecolor{codebg}{HTML}{F5F7FA}
+\definecolor{codeframe}{HTML}{C5CFD8}
+\definecolor{codekeyword}{HTML}{22456B}
+\definecolor{codecomment}{HTML}{6B7785}
+\definecolor{codestring}{HTML}{9A3B3B}
+% 图表用低饱和多色板
+\definecolor{palBlue}{HTML}{4E79A7}
+\definecolor{palOrange}{HTML}{E29B55}
+\definecolor{palGreen}{HTML}{6DA36A}
+\definecolor{palPurple}{HTML}{A885B8}
+\definecolor{palTeal}{HTML}{6FB3B0}
+\definecolor{palRed}{HTML}{D07878}
+\definecolor{palBrown}{HTML}{A58B72}
+\definecolor{palGray}{HTML}{9AA5B1}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,linktoc=all}
+
+% ---------------------------- 章节样式 ----------------------------
 \ctexset{
-  section/format   = {\Large\bfseries\raggedright},
-  subsection/format= {\large\bfseries\raggedright},
-  subsubsection/format = {\normalsize\bfseries\raggedright},
+  chapter/format      = {\centering\heiti\zihao{3}\bfseries\color{accent}},
+  chapter/name        = {第,章},
+  chapter/number      = \arabic{chapter},
+  chapter/aftername   = \quad,
+  chapter/beforeskip  = 8pt,
+  chapter/afterskip   = 26pt,
+  chapter/pagestyle   = fancy,
+  section/format      = {\raggedright\heiti\zihao{4}\color{accent}},
+  subsection/format   = {\raggedright\heiti\zihao{-4}},
+  subsubsection/format= {\raggedright\heiti\zihao{-4}},
 }
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{目\quad 录 / Contents}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\lstlistingname}{代码 / Listing}
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+\numberwithin{equation}{chapter}
 
+% ---------------------------- 页眉页脚 ----------------------------
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[C]{\small\leftmark}
+\fancyhead[CE]{\small\color{accent}PolyCalc 计算器}
+\fancyhead[CO]{\small\color{accent}\leftmark}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecolor}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\chaptermark}[1]{\markboth{\CTEXthechapter\quad #1}{}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
 
-\definecolor{codebg}{RGB}{247,247,249}
-\definecolor{codeframe}{RGB}{200,200,206}
-\definecolor{codekeyword}{RGB}{0,51,153}
-\definecolor{codecomment}{RGB}{100,110,120}
-\definecolor{codestring}{RGB}{163,21,21}
+% ---------------------------- 题注与脚注 ----------------------------
+\captionsetup{
+  font=small,
+  labelfont={bf},
+  labelsep=quad,
+  justification=centering,
+  singlelinecheck=false,
+  skip=7pt
+}
+% 双语题注：中文一行 + 英文一行
+\newcommand{\bicaption}[2]{\caption[#1]{#1\\[2pt]{\normalfont\small #2}}}
 
+% ---------------------------- 浮动体间距 ----------------------------
+\setlength{\textfloatsep}{20pt plus 5pt minus 4pt}
+\setlength{\intextsep}{16pt plus 4pt minus 3pt}
+\setlength{\floatsep}{16pt plus 4pt minus 3pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.72}
+\renewcommand{\arraystretch}{1.3}
+\setlength{\emergencystretch}{2.5em}
+
+% ---------------------------- 表格列类型 ----------------------------
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ---------------------------- 行内记号 ----------------------------
+\newcommand{\term}[1]{{\ttfamily\detokenize{#1}}}
+\newcommand{\file}[1]{{\ttfamily\detokenize{#1}}}
+\newcommand{\keyw}[1]{\textbf{\color{accent}#1}}
+\newcommand{\en}[1]{\textit{#1}}
+
+% ---------------------------- 代码样式 ----------------------------
 \lstset{
   language=C++,
   basicstyle=\ttfamily\small,
@@ -80,34 +165,77 @@
   keepspaces=true,
   showstringspaces=false,
   tabsize=4,
-  captionpos=b,
   extendedchars=true,
-  literate={×}{{$\times$}}1
+  xleftmargin=1.2em,
+  framexleftmargin=1.2em,
+  aboveskip=10pt,
+  belowskip=10pt
 }
 
-\setlist[itemize]{leftmargin=2em, itemsep=2pt}
-\setlist[enumerate]{leftmargin=2em, itemsep=2pt}
+% ---------------------------- 列表样式 ----------------------------
+\setlist[itemize]{leftmargin=2.2em, itemsep=3pt, topsep=4pt}
+\setlist[enumerate]{leftmargin=2.4em, itemsep=3pt, topsep=4pt}
 
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+% ---------------------------- 分卷页 ----------------------------
+\newcommand{\partdivider}[4]{%
+  \cleardoublepage
+  \phantomsection
+  \addcontentsline{toc}{part}{#1.\quad #2 / #3}
+  \thispagestyle{empty}
+  \vspace*{4.2cm}
+  \begin{center}
+    {\color{accent}\rule{3.2cm}{1.2pt}}\\[1.0cm]
+    {\heiti\zihao{2}\bfseries\color{accent} #1.\quad #2}\\[0.45cm]
+    {\large\itshape\color{accent!80!black} #3}\\[0.9cm]
+    {\color{accent}\rule{3.2cm}{1.2pt}}
+  \end{center}
+  \vfill
+  \clearpage
+  \markboth{#4}{}%
+}
 
-\newcommand{\term}[1]{{\ttfamily\detokenize{#1}}}
-\newcommand{\file}[1]{\texttt{#1}}
-
-\setlength{\emergencystretch}{2.5em}
+\makeatletter
+\renewcommand{\cleardoublepage}{\clearpage
+  \if@twoside
+    \ifodd\c@page\else
+      \hbox{}\thispagestyle{empty}\newpage
+      \if@twocolumn\hbox{}\newpage\fi
+    \fi
+  \fi}
+\makeatother
 
 \begin{document}
 
+\pagenumbering{Alph}
 \input{sections/00-cover}
 
+\cleardoublepage
+\pagenumbering{Roman}
+\input{sections/00-abstract}
+
+\cleardoublepage
 \tableofcontents
 \clearpage
 
-\input{sections/01-title}
-\input{sections/02-group}
-\input{sections/03-program}
-\input{sections/04-defense}
-\input{sections/05-summary}
-\input{sections/06-appendix}
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\setcounter{chapter}{0}
+
+\partdivider{I}{软件技术报告}{Software Technical Report}{软件技术报告 / Software Technical Report}
+\input{sections/01-intro}
+\input{sections/02-architecture}
+\input{sections/03-datastructure}
+\input{sections/04-algorithms}
+\input{sections/05-implementation}
+\input{sections/06-testing}
+
+\partdivider{II}{团队答辩记录}{Team Defense Record}{团队答辩记录 / Team Defense Record}
+\input{sections/07-defense}
+
+\partdivider{III}{项目总结与展望}{Project Summary and Outlook}{项目总结与展望 / Project Summary and Outlook}
+\input{sections/08-summary}
+
+\clearpage
+\input{sections/09-appendix}
 
 \end{document}
