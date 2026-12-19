@@ -25,8 +25,9 @@
 项目 & 配置 \\
 \midrule
 操作系统 & Windows 11（x64） \\
-处理器与内存 & 教学实验机（x64 架构，多核处理器） \\
-编译器与选项 & MSVC 19.x，\texttt{/O2 /std:c++17 /EHsc /utf-8} \\
+处理器 & AMD Ryzen 9 7845HX（12 核 24 线程，x64） \\
+内存 & 16 GB \\
+编译器与选项 & MSVC 19.4x（Visual Studio 2022 工具链），\texttt{/O2 /std:c++17 /EHsc /utf-8} \\
 测试工具 & \file{tools/test\_core.exe}、\file{tools/benchmark.exe}、演示控制器 \\
 输入规模 & 解析 $n=20$--$400$ 项；加减 $n=50$--$1600$ 项；乘法 $n=4$--$80$ 项；除法除式 $m=5$--$30$ 项 \\
 重复次数 & 每个规模重复 5 次，取中位数；同时记录最小值与最大值 \\
