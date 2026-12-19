@@ -472,11 +472,27 @@ static void appendResultFile(const std::wstring& text) {
     CloseHandle(h);
 }
 
-// [L3] appendLog：把文本追加到日志框末尾；O(n)。
+// [L3] appendLog：把文本追加到日志框末尾，并在过长时只保留最近部分；O(n)。
+// [L4] 大批量演示时日志可达数 MB。编辑框文本存放在 USER 堆中，长期累积会拖慢
+//      重绘甚至影响整个桌面；这里超过 10 万字符就裁剪到最近 6 万字符。
+//      完整内容始终由 appendResultFile 写入 批量结果.txt，不会丢失。
+// [L4] EM_EMPTYUNDOBUFFER：清空撤销缓冲，避免每次追加都保留一份旧文本副本。
 static void appendLog(const std::wstring& text) {
     int len = GetWindowTextLengthW(g_hLog);
     SendMessageW(g_hLog, EM_SETSEL, static_cast<WPARAM>(len), static_cast<LPARAM>(len));
     SendMessageW(g_hLog, EM_REPLACESEL, FALSE, reinterpret_cast<LPARAM>(text.c_str()));
+
+    const int total = GetWindowTextLengthW(g_hLog);
+    if (total > 100000) {
+        const int keep = 60000;
+        std::vector<wchar_t> buf(static_cast<size_t>(total) + 1, L'\0');
+        GetWindowTextW(g_hLog, buf.data(), total + 1);
+        const std::wstring tail(buf.data() + (total - keep));
+        const std::wstring note =
+            L"……（日志过长，已省略较早内容；完整结果见 批量结果.txt）\r\n";
+        SetWindowTextW(g_hLog, (note + tail).c_str());
+    }
+    SendMessageW(g_hLog, EM_EMPTYUNDOBUFFER, 0, 0);
 }
 
 // [L3] intervalMs：读取“间隔(秒)”输入并换算为毫秒；O(1)。
@@ -711,9 +727,10 @@ static void onCreate(HWND hwnd) {
                        WS_EX_CLIENTEDGE, S(14), S(148), S(770), S(330), IDC_LOG);
     SendMessageW(g_hLog, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                  MAKELPARAM(S(6), S(6)));
-    // [L4] 大批量演示时日志会累积上千组结果，编辑框默认约 32K 字符上限会截断；
-    //      传 0 表示使用多行编辑框允许的最大长度（约 4G 字符），够 1000 组使用。
-    SendMessageW(g_hLog, EM_SETLIMITTEXT, 0, 0);
+    // [L4] 日志只保留最近一段，避免上千组结果把编辑框撑到几 MB。
+    //      编辑框文本占用 USER 堆，文本过大时重绘会明显变慢，甚至拖累整个桌面；
+    //      完整结果始终写入 批量结果.txt，界面日志只用于实时观察。
+    SendMessageW(g_hLog, EM_SETLIMITTEXT, 200000, 0);
 
     // 第五行：状态栏 + 作者标识
     g_hStatus = makeChild(hwnd, L"STATIC", L"", SS_LEFT, 0,

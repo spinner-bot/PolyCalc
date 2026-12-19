@@ -538,7 +538,7 @@ void onCreate(HWND hwnd) {
                        S(18), S(186), S(844), S(408), IDC_OUT);
     SendMessageW(g_hOut, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                  MAKELPARAM(S(8), S(8)));
-    SendMessageW(g_hOut, EM_SETLIMITTEXT, 0, 0);
+    SendMessageW(g_hOut, EM_SETLIMITTEXT, 200000, 0);
 
     g_hStatus = makeChild(hwnd, L"STATIC", L"", SS_LEFT, 0,
                           S(18), S(604), S(700), S(24), IDC_STATUS);
