@@ -1,0 +1,142 @@
+% ============================================================================
+% 参考文献 / References 与 附录 / Appendix
+% ============================================================================
+\markboth{参考文献 / References}{}
+\chapter*{参考文献 / References}
+\addcontentsline{toc}{chapter}{参考文献 / References}
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.6em, itemsep=7pt]
+  \item 严蔚敏, 吴伟民. 数据结构（C 语言版）[M]. 北京: 清华大学出版社, 2007.
+  \item 谭浩强. C++ 程序设计[M]. 3 版. 北京: 清华大学出版社, 2015.
+  \item Cormen T H, Leiserson C E, Rivest R L, et al. Introduction to Algorithms[M]. 4th ed. Cambridge: MIT Press, 2022.
+  \item Stroustrup B. The C++ Programming Language[M]. 4th ed. Boston: Addison-Wesley, 2013.
+  \item Microsoft. Windows API 文档: 窗口过程、窗口消息与控件引用[EB/OL]. https://learn.microsoft.com/windows/win32/.
+  \item ISO/IEC. Programming Languages --- C++: ISO/IEC 14882:2017[S]. Geneva: ISO, 2017.
+\end{enumerate}
+
+\appendix
+
+\chapter{团队分工与贡献 / Team Contributions}\label{app:team}
+\markboth{附录 A 团队分工与贡献 / Team Contributions}{}
+
+本项目的分工以模块边界与接口约定为前提，各成员的主要贡献如表~\ref{tab:team-work} 所示。
+
+\begin{table}[htbp]
+\centering
+\bicaption{团队成员分工与贡献}{Division of work and contributions of team members}
+\label{tab:team-work}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{C{2.0cm}C{2.4cm}C{2.2cm}X}
+\toprule
+成员 / Member & 学号 / Student ID & 角色 / Role & 主要贡献 / Contributions \\
+\midrule
+\LeaderName & \LeaderID & 队长（PM） & \LeaderWork；需求分析、总体结构设计、三模块接口约定与联调整合 \\
+\MemberAName & \MemberAID & 成员 & \MemberAWork；四则运算与长除法、表达式解析与全角归一化、格式化输出 \\
+\MemberBName & \MemberBID & 成员 & \MemberBWork；Win32 界面与消息调度、演示控制器与批量测试、报告与答辩记录整理 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{术语中英文对照表 / Glossary}\label{app:glossary}
+\markboth{附录 B 术语中英文对照表 / Glossary}{}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\bicaption{术语中英文对照}{Chinese--English glossary of terms}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{L{2.7cm}L{3.9cm}L{2.7cm}L{3.9cm}}
+\toprule
+中文 / Chinese & 英文 / English & 中文 / Chinese & 英文 / English \\
+\midrule
+一元多项式 & univariate polynomial & 稀疏多项式 & sparse polynomial \\
+系数 & coefficient & 指数 & exponent \\
+单项式 & monomial & 次数 & degree \\
+同类项 & like terms & 合并同类项 & merging like terms \\
+零多项式 & zero polynomial & 首项系数 & leading coefficient \\
+单链表 & singly linked list & 结点 & node \\
+头指针 / 尾指针 & head / tail pointer & 后继指针 & next pointer \\
+线性表 & linear list & 抽象数据类型 & abstract data type (ADT) \\
+不变量 & invariant & 有序插入 & ordered insertion \\
+归并 & merge & 双指针 & two-pointer technique \\
+多项式长除法 & polynomial long division & 带余除法 & division with remainder \\
+商式 / 余式 & quotient / remainder & 整除 & exact division \\
+时间 / 空间复杂度 & time / space complexity & 渐近复杂度 & asymptotic complexity \\
+机器精度 & machine epsilon & 舍入误差 & rounding error \\
+判零阈值 & zero-detection threshold & 数值稳定性 & numerical stability \\
+值语义 & value semantics & 深拷贝 & deep copy \\
+移动语义 & move semantics & 资源获取即初始化 & RAII \\
+析构函数 & destructor & 拷贝构造 & copy constructor \\
+语法分析 & syntax analysis & 词法分析 & lexical analysis \\
+全角 / 半角 & full-width / half-width & 归一化 & normalization \\
+异常处理 & exception handling & 消息循环 & message loop \\
+窗口过程 & window procedure & 控件标识符 & control identifier \\
+消息封送 & message marshalling & 跨进程通信 & inter-process communication \\
+设备无关像素 & device-independent pixel (DPI) & 图形设备接口 & graphics device interface (GDI) \\
+批处理脚本 & batch script & 基准测试 & benchmark \\
+性质测试 & property-based testing & 中位数 & median \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{源码与构建说明 / Source Code and Build Instructions}\label{app:build}
+\markboth{附录 C 源码与构建说明 / Source Code and Build Instructions}{}
+
+\begin{itemize}
+  \item 主程序：\file{src/main.cpp}（带 L1--L5 分级注释）；无注释版：\file{src/main_no_comment.cpp}。
+  \item 演示控制器：\file{src/import_demo.cpp}；演示数据：\file{data/演示数据.txt}。
+  \item 核心测试程序：\file{tools/test_core.cpp}，输出 \file{results/test_summary.csv}。
+  \item 性能基准程序：\file{tools/benchmark.cpp}，输出 \file{results/benchmark.csv}。
+  \item 一键构建脚本：\file{scripts/启动.bat}、\file{scripts/批量演示.bat}。
+\end{itemize}
+
+手动构建主程序与工具的命令如下（在项目根目录执行）：
+
+\begin{lstlisting}[language={},caption={构建命令}]
+:: 主程序（MSVC）
+cl /nologo /EHsc /std:c++17 /utf-8 src\main.cpp /link /SUBSYSTEM:WINDOWS /OUT:PolyCalc.exe
+:: 演示控制器
+cl /nologo /EHsc /std:c++17 /utf-8 /O2 src\import_demo.cpp /link /SUBSYSTEM:WINDOWS "/OUT:PolyCalc demo.exe"
+:: 核心测试与基准工具
+cl /nologo /EHsc /std:c++17 /utf-8 /O2 tools\test_core.cpp /Fe:tools\test_core.exe
+cl /nologo /EHsc /std:c++17 /utf-8 /O2 tools\benchmark.cpp /Fe:tools\benchmark.exe
+\end{lstlisting}
+
+\chapter{基准测试数据 / Benchmark Data}\label{app:data}
+\markboth{附录 D 基准测试数据 / Benchmark Data}{}
+
+表~\ref{tab:app-bench} 给出解析、格式化与加法的完整基准数据（乘法与除法数据见正文表~\ref{tab:bench-mul} 与表~\ref{tab:bench-div}）。每项均为 5 次重复的中位数，单位毫秒。
+
+\begin{table}[htbp]
+\centering
+\bicaption{解析、格式化与加法基准数据}{Benchmark data of parsing, formatting and addition}
+\label{tab:app-bench}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{L{3.0cm}C{1.6cm}C{2.2cm}C{2.2cm}C{2.2cm}X}
+\toprule
+操作 / Operation & $n$ & 中位数 / Median & 最小值 / Min & 最大值 / Max & 备注 / Note \\
+\midrule
+解析 \term{parse} & 20 & 0.0081 & 0.0074 & 0.0420 & 表达式 $x^0+x^1+\cdots$ \\
+                   & 50 & 0.0177 & 0.0169 & 0.0189 & \\
+                   & 100 & 0.0410 & 0.0391 & 0.0533 & \\
+                   & 200 & 0.1006 & 0.0966 & 0.1235 & \\
+                   & 400 & 0.3138 & 0.2842 & 0.4146 & \\
+\addlinespace
+格式化 \term{toString} & 20 & 0.0211 & 0.0202 & 0.0384 & 稠密多项式 \\
+                     & 50 & 0.0471 & 0.0463 & 0.0484 & \\
+                     & 100 & 0.0836 & 0.0803 & 0.0862 & \\
+                     & 200 & 0.1598 & 0.1552 & 0.1762 & \\
+                     & 400 & 0.3290 & 0.2891 & 0.3622 & \\
+                     & 800 & 0.7801 & 0.5250 & 0.8633 & \\
+\addlinespace
+加法 \term{polyAdd} & 50 & 0.0097 & 0.0095 & 0.0182 & 操作数为 $n$ 项与 $1.5n$ 项 \\
+                    & 100 & 0.0163 & 0.0158 & 0.0256 & \\
+                    & 200 & 0.0327 & 0.0314 & 0.0401 & \\
+                    & 400 & 0.0361 & 0.0359 & 0.0509 & \\
+                    & 800 & 0.1306 & 0.1273 & 0.2370 & \\
+                    & 1600 & 0.4679 & 0.2694 & 0.9764 & 离群值来自调度波动 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+核心测试程序的机器可读结果见 \file{results/test_summary.csv}，性能基准的机器可读结果见 \file{results/benchmark.csv}。
