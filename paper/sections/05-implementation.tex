@@ -184,30 +184,27 @@ P $\div$ Q & Q 不得为零多项式 & 输出商式、余式、整除标注与�
 \begin{figure}[htbp]
 \centering
 \begin{adjustbox}{max width=\textwidth}
-\begin{tikzpicture}[x=1cm,y=1cm, font=\footnotesize,
-  act/.style={draw=accent!55, fill=accentlight, rounded corners=3pt, align=center, minimum width=2.8cm, minimum height=0.7cm},
-  box/.style={draw=palGreen!75!black, fill=palGreen!14, rounded corners=2pt, align=center, minimum height=0.65cm, inner sep=4pt, font=\scriptsize},
-  arr/.style={-{Stealth[length=2.0mm]}, line width=0.65pt, draw=accent!85!black},
-  darr/.style={-{Stealth[length=2.0mm]}, line width=0.65pt, draw=palGray!85!black, dashed}
+\begin{tikzpicture}[x=1cm,y=1cm, font=\small,
+  act/.style={draw=accent!55, fill=accentlight, rounded corners=3pt, align=center, minimum width=3.2cm, minimum height=0.9cm, inner sep=5pt},
+  note/.style={draw=palGreen!75!black, fill=palGreen!12, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.75pt, draw=accent!85!black},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=3pt}
 ]
-  \node[act] (demo) at (0,0) {演示控制器\\ Demo Driver};
-  \node[act] (data) at (5.2,0) {主窗口\\ PolyCalc Window};
-  \node[act] (ui) at (10.2,0) {演示数据\\ Data File};
+  \node[act] (demo) at (1.5,0) {演示控制器\\ Demo Driver};
+  \node[act] (main) at (6.8,0) {主窗口\\ PolyCalc Window};
+  \node[act] (data) at (12.2,0) {演示数据\\ Data File};
 
-  \draw[line width=0.5pt, accent!45] (0,-0.55) -- (0,-6.4);
-  \draw[line width=0.5pt, accent!45] (5.2,-0.55) -- (5.2,-6.4);
-  \draw[line width=0.5pt, accent!45] (10.2,-0.55) -- (10.2,-6.4);
+  \draw[line width=0.5pt, accent!45, dashed] (1.5,-0.55) -- (1.5,-9.3);
+  \draw[line width=0.5pt, accent!45, dashed] (6.8,-0.55) -- (6.8,-9.3);
+  \draw[line width=0.5pt, accent!45, dashed] (12.2,-0.55) -- (12.2,-9.3);
 
-  \node[box, anchor=west] (s0) at (0.35,-1.2) {读取 \file{演示数据.txt} 解析用例列表};
-  \draw[arr] (10.2,-1.2) -- (s0.east) ;
-  \node[box, anchor=west] (s1) at (0.35,-2.05) {\term{FindWindowW} / \term{CreateProcessW} 定位或启动主窗口};
-  \node[box, anchor=west] (s2) at (0.35,-2.9) {\term{WM\_SETTEXT} 注入 P、Q 文本};
-  \draw[arr] (0.2,-2.9) -- node[above, font=\scriptsize] {\term{WM\_SETTEXT}} (4.95,-2.9);
-  \node[box, anchor=west] (s3) at (0.35,-3.75) {\term{BM\_CLICK} 触发运算按钮};
-  \draw[arr] (0.2,-3.75) -- node[above, font=\scriptsize] {\term{BM\_CLICK}} (4.95,-3.75);
-  \node[box, anchor=west] (s4) at (5.55,-4.6) {解析、运算、输出结果到结果框};
-  \draw[darr] (4.95,-4.6) -- node[above, font=\scriptsize] {\term{WM\_GETTEXT}} (0.2,-4.6);
-  \node[box, anchor=west] (s5) at (0.35,-5.5) {记录用时与结果，追加写入 \file{批量结果.txt}};
+  \draw[arr] (12.2,-1.45) -- node[above=4pt, lbl] {读取并解析用例 / Read and parse cases} (1.5,-1.45);
+  \node[note] at (1.5,-2.55) {定位或启动主窗口\\ \term{FindWindowW / CreateProcessW}};
+  \draw[arr] (1.5,-3.95) -- node[above=4pt, lbl] {\term{WM\_SETTEXT} 注入 $P$、$Q$ 文本} (6.8,-3.95);
+  \draw[arr] (1.5,-4.95) -- node[above=4pt, lbl] {\term{BM\_CLICK} 触发运算按钮} (6.8,-4.95);
+  \node[note] at (6.8,-6.25) {解析、运算并写回结果框\\ Parse, operate and display};
+  \draw[arr] (6.8,-7.55) -- node[above=4pt, lbl] {\term{WM\_GETTEXT} 读回结果} (1.5,-7.55);
+  \node[note] at (1.5,-8.75) {记录耗时并追加写入结果文件\\ Log time and append result};
 \end{tikzpicture}
 \end{adjustbox}
 \bicaption{演示控制器与主程序的跨进程交互时序}{Cross-process interaction sequence between the demo controller and the main program}
@@ -234,5 +231,5 @@ OP: +
   \item \textbf{双版本源码}：带 L1--L5 分级讲解性注释的 \file{src/main.cpp} 与逻辑一致的无注释版本 \file{src/main\_no\_comment.cpp} 并存，便于对照阅读与核验注释不改变逻辑。
   \item \textbf{可复现构建}：\file{scripts/启动.bat} 与 \file{scripts/批量演示.bat} 自动探测 MSVC 或 MinGW g++ 并完成构建；测试与基准工具由命令行独立构建（见第~\ref{ch:test} 节）。
   \item \textbf{资源管理}：界面层持有的字体与画刷对象在 \term{WM\_DESTROY} 中成对释放；文本缓冲区由 \texttt{std::wstring} 自动管理，不存在手工释放与越界风险。
-  \item \textbf{版本管理}：源码、数据与报告按《版本管理规范》逐文件小步提交；含个人身份信息的分组名单及本地报告身份文件不进入版本库，编译产物与 LaTeX 中间文件由 \file{.gitignore} 排除。
+  \item \textbf{版本管理}：源码、数据、身份信息文件与报告按《版本管理规范》逐文件小步提交；编译产物与 LaTeX 中间文件由 \file{.gitignore} 排除。
 \end{itemize}
