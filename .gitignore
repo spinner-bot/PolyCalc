@@ -28,3 +28,5 @@ paper/*.fdb_latexmk
 !paper/figures/*.png
 # 旧版被查看器占用的本地 PDF
 paper/PolyCalc课程设计报告.pdf
+# 被查看器占用的旧版本地 PDF
+paper/PolyCalc课程设计报告_v3.1.pdf
