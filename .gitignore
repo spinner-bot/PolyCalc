@@ -16,3 +16,14 @@ _*.bat
 
 # 个人身份信息（仅本地保留）
 paper/temp/分组情况与组员名单.txt
+
+# 含身份信息的封面/分组数据（仅本地）
+paper/identity.tex
+# LaTeX 编译中间产物
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
