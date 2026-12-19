@@ -1,0 +1,47 @@
+% ============================================================================
+% 3.5 运行界面与结果截图
+% ============================================================================
+\subsection{运行界面与结果截图}
+
+\subsubsection{主界面构成}
+
+主窗口采用单页布局，自上而下依次为：两个多项式输入框（P、Q）、一排操作按钮（显示 P、Q / P + Q / P - Q / P × Q / P ÷ Q / 清空）、只读的多行结果框、底部状态栏（右下角为作者标识）。所有控件在 96 DPI 设计稿基础上按系统 DPI 自动缩放，保证高分屏下不模糊、不变形。
+
+\subsubsection{典型用例运行结果}
+
+以下截图均由程序真实运行后截取，覆盖答辩记录中的四组验证用例及一组除法与错误输入用例。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/ui-show.png}
+\caption{输入规范化：任意项序、重复同类项在解析阶段被自动合并；零多项式显示为 0，次数为 $-1$}
+\label{fig:ui-show}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/ui-add.png}
+\caption{加法与相反项抵消：$x^2$ 与 $-x^2$、$-1$ 与 $1$ 抵消后仅剩 $2x$，并给出项数与次数}
+\label{fig:ui-add}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/ui-mul.png}
+\caption{乘法：$(x+1)(x-1)$ 展开产生的 $-x$ 与 $x$ 在有序插入过程中合并为零并被删除}
+\label{fig:ui-mul}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/ui-div.png}
+\caption{长除法：$(x^3-1)\div(x-1)$ 给出商式 $x^2+x+1$ 与余式 0，并自动回代验证}
+\label{fig:ui-div}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/ui-error.png}
+\caption{错误处理：非法输入“\texttt{3x\^{}2 + + y}”在状态栏以红色文字给出具体原因}
+\label{fig:ui-error}
+\end{figure}
