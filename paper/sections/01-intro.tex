@@ -1,0 +1,115 @@
+% ============================================================================
+% 第 1 章 绪论 / Introduction
+% ============================================================================
+\chapter{绪论 / Introduction}
+\label{ch:intro}
+
+\section{课题背景与相关工作 / Background and Related Work}
+
+一元多项式是计算机科学中形式化表达代数对象的基础形式之一，其表示与运算在符号计算、控制系统建模、数值分析与计算机图形学等领域均有广泛应用。在数据结构课程中，“一元多项式的表示及运算”长期作为线性表应用的经典课题出现[1]：它规模适中，却集中体现了动态存储、有序组织、归并合并与边界处理等一组相互关联的设计问题。
+
+从现有教学示例与常见实现来看，对该课题的处理方式大致可归为两类。第一类采用\textbf{静态数组或稠密数组}表示多项式，以下标作为指数、数组元素存放系数。该方案实现直接，加、减、乘、除均可通过下标运算完成，但其空间开销取决于多项式的最高次数而非非零项数；对于稀疏多项式\footnote{稀疏多项式（sparse polynomial）是指非零项数远小于其最高次数的多项式，例如 $x^{100000}-1$ 仅有 2 个非零项，最高次数却达到 $10^5$。}，如 $x^{100000}-1$，将浪费约 $10^5$ 个存储单元，且在项数不确定时还需处理扩容或固定上限问题。
+
+第二类采用\textbf{链式存储}，通常为无序单链表或多链表结构，空间开销与项数成正比，能够自然容纳高次稀疏输入。然而，若链表不按指数有序组织，加法与减法需先排序或反复查找同类项，合并同类项的逻辑也会分散在多个运算函数中；同时，不少实现未把“零系数项”与“空多项式”作为显式约束加以维护，在相反项抵消、余式为零、首项系数为 $\pm1$、指数为 0 或 1 等边界情形下容易出现输出不规范或无效结点残留的问题。
+
+此外，常见示例普遍只实现加、减、乘三项基本运算，对多项式长除法\footnote{多项式带余除法（polynomial long division）指对多项式 $A$ 与非零多项式 $B$，求商式 $Q$ 与余式 $R$，使得 $A=BQ+R$ 且 $\deg R<\deg B$。}、输入解析的容错性（全角符号、任意项序、隐含系数）以及用户交互界面的工程化处理着墨不多。
+
+本文的工作针对上述不足展开：以按指数严格升序的单链表作为唯一内存表示，通过四条显式不变量\footnote{不变量（invariant）指数据结构在任何公开操作返回后都必须保持成立的性质；本文用它统一约束链表的有序性、零项清理与尾指针状态。}约束全部读写路径；在统一表示之上实现加、减、乘、长除四则运算，并补充容错解析、规范化输出、异常反馈与批量测试工具。与现有示例相比，本系统在保持实现简洁的同时，强化了表示的一致性与算法可论证性。
+
+\section{设计任务与要求 / Design Tasks and Requirements}
+
+\subsection{任务要求}
+
+按照课程设计指导书“题目示例（一）：一元多项式的表示及运算”的要求，本课题需要完成表~\ref{tab:req-map} 所列任务，表中的“实现对应”指出各要求在本文后续章节中的落点。
+
+\begin{table}[htbp]
+\centering
+\bicaption{指导书要求与实现对应}{Task requirements and their realization in this project}
+\label{tab:req-map}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{C{1.0cm}L{4.5cm}L{3.3cm}X}
+\toprule
+序号 & 指导书要求 & 实现位置 & 说明 \\
+\midrule
+1 & 一元多项式的输入与创建（按指数升序排列） & \file{parsePoly}、\term{Poly::insert} & 解析不限项序，插入阶段完成升序组织与同类项合并 \\
+2 & 一元多项式的相加 / 减 & \file{polyAdd}、\file{polySub} & 两个升序链表双指针归并，复杂度 $O(m+n)$ \\
+3 & 一元多项式的相乘（关键问题：合并同类项） & \file{polyMul} & 逐项相乘后有序插入并合并，零系数项即时删除 \\
+4 & 一元多项式的相除 & \file{polyDiv} & 长除法，输出商式与余式，除数为零时抛出异常 \\
+5 & 一元多项式的输出（细节：首项正号不输出） & \term{Poly::toString} & 按降序格式化；首项正号省略，系数 $\pm1$ 与指数 1 简化输出 \\
+6 & 实现可视化界面 & Win32 界面层 & 原生窗口：P、Q 输入框，六类操作按钮，结果区与状态栏 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{功能范围与边界约定}
+
+本系统在满足上述基本要求之外，对功能边界作了如下明确约定：
+
+\begin{itemize}
+  \item 系数采用双精度浮点数 \term{double}，支持整数与小数系数；受浮点表示限制，系数判零采用统一阈值 $kEps=10^{-9}$，而不是直接与 0 比较，其依据与代价在第~\ref{sec:eps} 节讨论。
+  \item 指数限定为非负整数，且不超过 $10^6$；负指数、小数指数与超限指数均视为非法输入并给出具体错误信息。
+  \item 减法 $P-Q$ 复用加法实现：先将 $Q$ 的全部系数取反，再求 $P+(-Q)$。
+  \item 除法 $P\div Q$ 计算满足 $P=Q\cdot S+R$ 且 $\deg R<\deg Q$ 的商式 $S$ 与余式 $R$，并在结果区自动回代验证。
+  \item 空输入或仅含空白的输入视为零多项式；除数为零多项式时拒绝运算并报告错误。
+  \item 主界面提供“显示 P、Q”“$P+Q$”“$P-Q$”“$P\times Q$”“$P\div Q$”“清空”六个操作，所有错误通过底部状态栏反馈，不弹出阻塞式对话框。
+\end{itemize}
+
+\section{开发环境与技术路线 / Environment and Technical Roadmap}
+
+\subsection{开发环境}
+
+系统的开发与测试环境如表~\ref{tab:env} 所示。程序仅依赖 Windows 系统自带的 user32、gdi32 库，不引入任何第三方框架，以保证在不同教学机环境下的可移植性与可复现构建。
+
+\begin{table}[htbp]
+\centering
+\bicaption{开发与测试环境}{Development and testing environment}
+\label{tab:env}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{3.2cm}X}
+\toprule
+项目 & 配置说明 \\
+\midrule
+操作系统 & Windows 11（x64） \\
+语言标准 & C++17 \\
+编译器 & MSVC（Visual Studio 2022 工具链），同时兼容 MinGW-w64 g++ \\
+系统依赖 & user32.lib、gdi32.lib、comdlg32.lib（均为系统库） \\
+第三方依赖 & 无 \\
+构建方式 & \file{scripts/启动.bat}、\file{scripts/批量演示.bat}；测试与基准工具由独立命令行构建 \\
+文档工具 & XeLaTeX（MiKTeX 发行版） \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{技术路线}
+
+本系统的设计与实现遵循“表示统一、分层单向、错误可解释、结果可验证”的技术路线，具体分为四个阶段：
+
+\begin{enumerate}
+  \item \textbf{数据结构设计阶段}：确定以按指数升序的单链表作为多项式的唯一表示，定义结点类型 \term{Term} 与抽象数据类型 \term{Poly}，明确四条不变量，并设计 \term{insert}、\term{append} 等基础操作原语。
+  \item \textbf{核心算法阶段}：在链表不变量之上实现加、减（归并）、乘（有序插入）与长除法四类运算，对每个算法给出正确性依据、终止性论证与复杂度分析。
+  \item \textbf{系统实现阶段}：实现表达式词法/语法扫描与全角归一化、结果格式化输出、Win32 图形界面与消息调度，以及用于批量验证的独立演示控制器。
+  \item \textbf{验证与分析阶段}：构建功能用例、核心测试程序与性能基准程序，对正确性、错误处理与不同规模下的运行时间进行量化测试，并据此评估设计与实现。
+\end{enumerate}
+
+项目文件组织如表~\ref{tab:files} 所示。源码、测试工具、演示数据与报告源码分目录存放，由版本管理规范约束进行小步提交与阶段性推送。
+
+\begin{table}[htbp]
+\centering
+\bicaption{项目文件结构}{Organization of project files}
+\label{tab:files}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{5.0cm}L{2.0cm}X}
+\toprule
+路径 & 行数 / 规模 & 说明 \\
+\midrule
+\file{src/main.cpp} & 1633 行 & 主程序：链表核心、运算解析、界面集成（带 L1--L5 分级注释） \\
+\file{src/main_no_comment.cpp} & 661 行 & 与主程序逻辑一致的无注释版本 \\
+\file{src/import_demo.cpp} & 918 行 & 独立演示控制器：批量注入用例并回收结果 \\
+\file{data/演示数据.txt} & 1000 组 & 演示与压力测试用例集 \\
+\file{tools/test_core.cpp} & 约 220 行 & 核心测试程序：功能用例与随机性质测试 \\
+\file{tools/benchmark.cpp} & 约 160 行 & 性能基准程序：按规模测量各操作耗时 \\
+\file{paper/} & 本报告 & LaTeX 报告源码与插图 \\
+\file{scripts/} & 2 个脚本 & 一键编译与启动脚本 \\
+\bottomrule
+\end{tabularx}
+\end{table}
