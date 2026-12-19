@@ -1,0 +1,184 @@
+% ============================================================================
+% 4.8 核心算法流程图 / Core Algorithm Flowcharts
+% ============================================================================
+\subsection{核心算法流程图 / Core Algorithm Flowcharts}
+
+本节给出四个核心函数的流程图：有序插入并合并同类项 \term{insert}、加法归并 \file{polyAdd}、长除法 \file{polyDiv} 与表达式解析 \file{parsePoly}。各流程中的判定条件与第~\ref{ch:algo} 章的公式和正确性论证相互对应。
+
+\begin{figure}[!htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.9cm,
+  base/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.72cm, inner sep=4pt},
+  start/.style={base, fill=gray!12},
+  proc/.style={base, fill=blue!8},
+  dec/.style={draw, diamond, aspect=2.4, align=center, font=\small, inner sep=2pt, fill=yellow!12},
+  io/.style={base, fill=green!8},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.6pt},
+  >=Stealth
+]
+  \node[start] (s) {\texttt{insert(coef, exp)}};
+  \node[dec, below=of s] (z) {$|\mathit{coef}| < kEps$ ?};
+  \node[base, below=0.35cm of z] (r0) {直接返回（不存零项）};
+  \node[proc, left=1.3cm of z] (init) {\texttt{prev = null,\ cur = head\_}};
+  \node[dec, below=of init] (loop) {\texttt{cur \&\& cur->exp < exp} ?};
+  \node[proc, left=0.9cm of loop] (adv) {\texttt{prev = cur;\ cur = cur->next}};
+  \node[dec, below=of loop] (eq) {\texttt{cur \&\& cur->exp == exp} ?};
+  \node[proc, below=1.2cm of eq] (add) {\texttt{cur->coef += coef}};
+  \node[dec, below=of add] (zero) {$|\mathit{cur\to coef}| < kEps$ ?};
+  \node[io, below=0.35cm of zero] (rm) {\texttt{removeNode(prev, cur)}\\同步更新 head\_ / tail\_};
+  \node[proc, right=1.7cm of eq] (new) {\texttt{node = new Term(coef, exp, cur)}\\链接到 prev 之后或成为表头\\若 cur 为空则更新 tail\_};
+  \node[io, below=0.6cm of new] (end) {返回};
+
+  \draw[arr] (s) -- (z);
+  \draw[arr] (z) -- node[right, font=\scriptsize] {是 / Yes} (r0);
+  \draw[arr] (z) -- node[above, font=\scriptsize] {否 / No} (init);
+  \draw[arr] (init) -- (loop);
+  \draw[arr] (loop) -- node[above, font=\scriptsize] {是 / Yes} (adv);
+  \draw[arr] (adv) |- (loop.north) ;
+  \draw[arr] (loop) -- node[right, font=\scriptsize] {否 / No} (eq);
+  \draw[arr] (eq) -- node[right, font=\scriptsize] {是 / Yes} (add);
+  \draw[arr] (add) -- (zero);
+  \draw[arr] (zero) -- node[right, font=\scriptsize] {是 / Yes} (rm);
+  \draw[arr] (eq) -- node[above, font=\scriptsize] {否 / No} (new);
+  \draw[arr] (rm) -- (end);
+  \draw[arr] (new) -- (end);
+  \draw[arr] (zero.east) -- ++(0.6,0) |- (end.east);
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{有序插入并合并同类项 \texttt{Poly::insert} 的流程}{Flowchart of ordered insertion and merging in \texttt{Poly::insert}}
+\label{fig:flow-insert}
+\end{figure}
+
+\emph{说明}：\term{insert} 的“命中指数相同项”分支正是“合并同类项”考点所在：系数相加后若落入 $kEps$ 阈值内，就调用 \term{removeNode} 把该结点从链表摘除并释放，从而维持“无零系数项”的不变量；未命中时按 \term{prev}/\term{cur} 的位置插入新结点，并视情况更新表头或表尾指针。
+
+\begin{figure}[!htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.9cm,
+  base/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.72cm, inner sep=4pt},
+  start/.style={base, fill=gray!12},
+  proc/.style={base, fill=blue!8},
+  dec/.style={draw, diamond, aspect=2.4, align=center, font=\small, inner sep=2pt, fill=yellow!12},
+  io/.style={base, fill=green!8},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.6pt},
+  >=Stealth
+]
+  \node[start] (s) at (0,0) {\texttt{polyAdd(a, b)}};
+  \node[proc] (init) at (0,-1.0) {\texttt{r = 空表;\ p = a.head;\ q = b.head}};
+  \node[dec] (loop) at (0,-2.2) {\texttt{p \&\& q} ?};
+  \node[dec, aspect=2.8] (cmp) at (0,-3.6) {\texttt{p->exp} 与 \texttt{q->exp} 比较};
+  \node[proc] (lt) at (-4.3,-5.2) {\texttt{r.append(p)}\\\texttt{p = p->next}};
+  \node[proc] (gt) at (4.3,-5.2) {\texttt{r.append(q)}\\\texttt{q = q->next}};
+  \node[proc] (eq) at (0,-6.7) {\texttt{sum = p->coef + q->coef}\\$|\mathit{sum}| \ge kEps$ 时 \texttt{r.append(sum, exp)}\\\texttt{p、q 同时后移}};
+  \node[proc] (rest) at (4.6,-2.2) {剩余部分依次追加到 r};
+  \node[io] (ret) at (4.6,-3.5) {返回 r};
+
+  \draw[arr] (s) -- (init);
+  \draw[arr] (init) -- (loop);
+  \draw[arr] (loop) -- node[right, font=\scriptsize] {是 / Yes} (cmp);
+  \draw[arr] (cmp.west) -| node[pos=0.25, above, font=\scriptsize] {$<$} (lt.north);
+  \draw[arr] (cmp.east) -| node[pos=0.25, above, font=\scriptsize] {$>$} (gt.north);
+  \draw[arr] (cmp) -- node[right, font=\scriptsize] {$=$} (eq);
+  \draw[arr] (loop) -- node[above, font=\scriptsize] {否 / No} (rest);
+  \draw[arr] (rest) -- (ret);
+  \coordinate (junc) at (0,-8.1);
+  \draw[arr] (lt.south) -- (lt.south |- junc) -- (-5.4,-8.1) -- (-5.4,-2.2) -- (loop.west);
+  \draw (gt.south) -- (gt.south |- junc) -- (-5.4,-8.1);
+  \draw (eq.south) -- (0,-8.1);
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{加法归并 \texttt{polyAdd} 的流程（减法复用该流程）}{Flowchart of ordered merge in \texttt{polyAdd} (reused by subtraction)}
+\label{fig:flow-add}
+\end{figure}
+
+\emph{说明}：加法利用两个链表都按指数升序的特点，用双指针 $p$、$q$ 一次扫描完成归并，时间 $O(m+n)$。当两指针指数相同时执行“合并同类项”：系数之和满足阈值才追加到结果，否则直接跳过，等价于消去零项。循环结束后将较长链表的剩余段整体追加，保证不漏项。
+
+\begin{figure}[!htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.9cm,
+  base/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.72cm, inner sep=4pt},
+  start/.style={base, fill=gray!12},
+  proc/.style={base, fill=blue!8},
+  dec/.style={draw, diamond, aspect=2.4, align=center, font=\small, inner sep=2pt, fill=yellow!12},
+  io/.style={base, fill=green!8},
+  err/.style={base, fill=red!10},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.6pt},
+  >=Stealth
+]
+  \node[start] (s) at (0,0) {\texttt{polyDiv(a, b, quo, rem)}};
+  \node[dec] (bz) at (0,-1.2) {\texttt{b.isZero()} ?};
+  \node[err] (throw) at (4.3,-1.2) {\texttt{throw PolyError}\\“除式为零多项式”};
+  \node[proc] (init) at (0,-2.5) {\texttt{quo = 空表;\ rem = a（深拷贝）}};
+  \node[dec, aspect=2.8] (cond) at (0,-4.0) {\texttt{rem} 非零且 $\deg(\mathit{rem}) \ge \deg(b)$ ?};
+  \node[proc] (c) at (0,-5.9) {\texttt{c = rem.leadCoef() / b.leadCoef()}\\\texttt{e = rem.leadExp() - b.leadExp()}};
+  \node[dec] (cz) at (0,-7.2) {$|c| < kEps$ ?};
+  \node[proc] (q) at (0,-8.8) {\texttt{quo.insert(c, e)}\\构造单项式 $c\,x^e$\\\texttt{rem = rem - b} $\times$ \texttt{(c x\^{}e)}};
+  \node[io] (ret) at (0,-10.7) {返回商式 quo 与余式 rem};
+
+  \draw[arr] (s) -- (bz);
+  \draw[arr] (bz) -- node[above, font=\scriptsize] {是 / Yes} (throw);
+  \draw[arr] (bz) -- node[right, font=\scriptsize] {否 / No} (init);
+  \draw[arr] (init) -- (cond);
+  \draw[arr] (cond) -- node[right, font=\scriptsize] {是 / Yes} (c);
+  \draw[arr] (c) -- (cz);
+  \draw[arr] (cz) -- node[right, font=\scriptsize] {否 / No} (q);
+  \draw[arr] (q.west) -- (-4.6,-8.8) -- (-4.6,-4.0) -- (cond.west);
+  \draw[arr] (cond.east) -- node[above, font=\scriptsize] {否 / No} (4.0,-4.0) -- (4.0,-10.7) -- (ret.east);
+  \draw (cz.east) -- (4.0,-7.2);
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{多项式长除法 \texttt{polyDiv} 的流程}{Flowchart of polynomial long division in \texttt{polyDiv}}
+\label{fig:flow-div}
+\end{figure}
+
+\emph{说明}：长除法每一轮用余式最高次项除以除式最高次项，得到商的一项 $c\,x^e$，再用 $R \leftarrow R - c\,x^e\cdot B$ 消去余式的最高次项。由于每次消去后余式次数至少下降 1，循环必然终止；循环内使用 \term{polyMul} 与 \term{polySub} 复用已有算法，并加设迭代上限防止极端输入导致长时间运行。循环结束后商式与余式满足 $A = B\cdot Q + R$ 且 $\deg(R) < \deg(B)$。
+
+\begin{figure}[!htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[
+  node distance=0.5cm and 1.0cm,
+  base/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.72cm, inner sep=4pt},
+  start/.style={base, fill=gray!12},
+  proc/.style={base, fill=blue!8},
+  dec/.style={draw, diamond, aspect=2.6, align=center, font=\small, inner sep=2pt, fill=yellow!12},
+  io/.style={base, fill=green!8},
+  err/.style={base, fill=red!10},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.6pt},
+  >=Stealth
+]
+  \node[start] (s) at (0,0) {\texttt{parsePoly(raw)}};
+  \node[proc] (norm) at (0,-1.0) {\texttt{s = normalizeInput(raw)}（全角转半角、$\times\to*$ 等）};
+  \node[proc] (skip) at (0,-2.2) {跳过前导空白；若到串尾则返回零多项式};
+  \node[dec] (more) at (0,-3.4) {是否还有下一项？};
+  \node[proc] (sign) at (0,-4.7) {读取可选正负号，跳过空白};
+  \node[proc] (num) at (0,-5.8) {读取连续数字/小数点得到系数（缺省为 1）};
+  \node[proc] (letter) at (0,-7.1) {跳过空白与可选 \texttt{*}；读取 \texttt{x/X} 与可选 \texttt{\^{}指数}（缺省为 1）};
+  \node[proc] (ins) at (0,-8.3) {\texttt{p.insert(sign * coef, exp)}（自动合并同类项）};
+  \node[dec] (sep) at (0,-9.5) {串尾或遇到 \texttt{+/-}？};
+  \node[err] (e1) at (0,-10.9) {抛出 \texttt{PolyError}（非法字符、指数非法等具体消息）};
+  \node[io] (ret) at (4.7,-3.4) {返回多项式 p};
+
+  \draw[arr] (s) -- (norm);
+  \draw[arr] (norm) -- (skip);
+  \draw[arr] (skip) -- (more);
+  \draw[arr] (more) -- node[right, font=\scriptsize] {是 / Yes} (sign);
+  \draw[arr] (sign) -- (num);
+  \draw[arr] (num) -- (letter);
+  \draw[arr] (letter) -- (ins);
+  \draw[arr] (ins) -- (sep);
+  \draw[arr] (sep) -- node[right, font=\scriptsize] {否 / No} (e1);
+  \draw[arr] (sep.west) -- node[above, font=\scriptsize] {是 / Yes} (-4.8,-9.5) -- (-4.8,-3.4) -- (more.west);
+  \draw[arr] (more.east) -- node[above, font=\scriptsize] {否 / No} (ret.west);
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{表达式解析 \texttt{parsePoly} 的流程}{Flowchart of expression parsing in \texttt{parsePoly}}
+\label{fig:flow-parse}
+\end{figure}
+
+\emph{说明}：解析器是一个手写的词法+语法扫描器，按“符号—系数—$x$—指数”的顺序消费字符，遇到任何非法结构立即抛出带具体说明的 \term{PolyError}。每解析完一项就调用 \term{insert} 写入链表，因此输入项序任意、同类项重复都无需额外处理，结果天然满足规范化要求。
