@@ -1,0 +1,162 @@
+% ============================================================================
+% 第 2 章 系统总体设计 / Overall System Design
+% ============================================================================
+\chapter{系统总体设计 / Overall System Design}
+\label{ch:arch}
+
+\section{设计目标与原则 / Design Goals and Principles}
+
+本系统的总体设计围绕四项原则展开：
+
+\begin{enumerate}
+  \item \textbf{表示唯一（Single Representation）}：多项式在内存中只有一种表示——按指数严格升序、不含零系数项的单链表。无论数据来自解析器还是四则运算，最终都通过同一组基础原语写入链表，从根本上避免多种表示并存带来的不一致。
+  \item \textbf{分层单向（Layered Dependencies）}：系统按“界面集成—运算解析—链表核心”自顶向下分为三层，调用关系单向向下，下层不依赖上层符号。算法核心不感知操作系统的窗口与消息机制，便于独立推演、验证与讲解。
+  \item \textbf{错误可解释（Explainable Errors）}：所有可预期的用户错误（非法字符、指数格式错误、除数为零等）都转换为携带具体中文说明的异常对象 \term{PolyError}，由界面层统一捕获并呈现于状态栏。
+  \item \textbf{结果可验证（Verifiable Results）}：核心算法采用值语义接口，可由独立的测试程序与基准程序在无界面环境下直接调用；系统同时配套 1000 组演示用例与批量驱动工具，形成可重复的验证手段。
+\end{enumerate}
+
+\section{总体架构 / Overall Architecture}
+
+系统的最外层是 Win32 图形用户界面，核心是一个单翻译单元实现的运算引擎；此外还包括一个运行于独立进程的演示控制器，用于批量驱动主程序。总体架构如图~\ref{fig:arch} 所示。
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[x=1cm,y=1cm, font=\small,
+  band/.style={draw=accent!35, fill=accentlight, rounded corners=5pt, minimum width=10.8cm, minimum height=1.55cm},
+  layerlabel/.style={font=\footnotesize\heiti\bfseries, text=accent, anchor=west},
+  mbox/.style={draw=#1!75!black, fill=#1!15, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=4pt},
+  ext/.style={draw=palGray!80!black, fill=palGray!12, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent!80!black},
+  darr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent!80!black, dashed}
+]
+  % 三个层次背景带
+  \node[band] at (0,4.0) {};
+  \node[band] at (0,2.0) {};
+  \node[band] at (0,0.0) {};
+  \node[layerlabel] at (-5.25,4.62) {界面集成层 \ UIInteg};
+  \node[layerlabel] at (-5.25,2.62) {运算解析层 \ CalcParse};
+  \node[layerlabel] at (-5.25,0.62) {链表核心层 \ ChainCore};
+
+  % 界面层
+  \node[mbox=palBlue, minimum width=3.5cm] (uiwin) at (-3.35,3.85) {窗口与消息循环\\ \term{WndProc / RunApp}};
+  \node[mbox=palBlue, minimum width=5.2cm] (uiact) at (1.55,3.85) {操作调度与异常处理\\ \term{doOperation / try-catch}};
+
+  % 运算解析层
+  \node[mbox=palGreen, minimum width=3.5cm] (parse) at (-3.35,1.85) {解析与格式化\\ \term{parsePoly / toString}};
+  \node[mbox=palGreen, minimum width=5.2cm] (math) at (1.55,1.85) {多项式四则运算\\ \term{polyAdd / Sub / Mul / Div}};
+
+  % 链表核心层
+  \node[mbox=palOrange, minimum width=2.9cm] (adt) at (-3.75,-0.15) {结点与 ADT\\ \term{Term / Poly}};
+  \node[mbox=palOrange, minimum width=3.1cm] (prim) at (-0.55,-0.15) {写入原语\\ \term{insert / append / removeNode}};
+  \node[mbox=palOrange, minimum width=2.6cm] (mem) at (2.65,-0.15) {内存管理\\ \term{clear / 拷贝 / 移动}};
+
+  % 外部：演示控制器与数据文件
+  \node[ext, minimum width=3.0cm] (demo) at (7.75,3.85) {演示控制器 Demo Driver\\ \file{import_demo.exe}};
+  \node[ext, minimum width=2.9cm] (data) at (7.75,5.45) {演示数据\\ \file{data/演示数据.txt}};
+  \node[ext, minimum width=2.9cm] (out) at (7.75,2.25) {批量结果\\ \file{批量结果.txt}};
+
+  % 层间调用关系
+  \draw[arr] (uiwin.south) -- node[left, font=\scriptsize] {调用 / Calls} (parse.north);
+  \draw[arr] (uiact.south) -- node[right, font=\scriptsize] {调用 / Calls} (math.north);
+  \draw[arr] (parse.south) -- node[left, font=\scriptsize] {调用 / Calls} (adt.north);
+  \draw[arr] (math.south) -- node[right, font=\scriptsize] {调用 / Calls} (prim.north);
+  \draw[arr] (math.south west) -- (adt.north east);
+
+  % 演示控制器交互（跨进程消息）
+  \draw[arr] (data) -- (demo);
+  \draw[arr] (demo) -- (out);
+  \draw[darr] (demo.west) -- node[above, font=\scriptsize, align=center] {窗口消息\\ Window messages} (uiact.east);
+
+  % 单向依赖说明
+  \node[font=\scriptsize, text=accent!80!black, anchor=west] at (-5.25,-1.1)
+    {依赖方向：界面集成 $\rightarrow$ 运算解析 $\rightarrow$ 链表核心（单向向下；演示控制器经操作系统消息机制与主程序交互）};
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{系统总体架构与调用关系}{Overall architecture and call relations of the system}
+\label{fig:arch}
+\end{figure}
+
+架构图中各层的职责与边界如下：
+
+\begin{itemize}
+  \item \textbf{链表核心层}（ChainCore）：定义结点 \term{Term}、多项式类 \term{Poly} 及其基础操作；对外只暴露只读遍历接口与两个写入原语 \term{insert}、\term{append}，并负责全部结点的分配与释放。
+  \item \textbf{运算解析层}（CalcParse）：在核心层之上实现四则运算与长除法，以及面向用户文本的归一化、解析与格式化输出；所有错误通过 \term{PolyError} 向上报告。
+  \item \textbf{界面集成层}（UIInteg）：基于 Win32 API 创建窗口与控件，接收并分发消息，调用运算解析层，处理结果展示与异常兜底；不直接访问链表结点。
+  \item \textbf{演示控制器}（Demo Driver）：独立可执行程序，通过窗口消息向主程序注入输入并回收结果，用于批量验证与压力测试；与主程序之间没有代码级耦合。
+\end{itemize}
+
+\section{模块划分与接口 / Module Decomposition and Interfaces}
+
+系统的模块划分、主要职责与对外接口汇总于表~\ref{tab:modules}。模块的边界并非简单按代码行切分，而是按数据抽象的层次与依赖方向确定。
+
+\begin{table}[htbp]
+\centering
+\bicaption{模块划分、职责与对外接口}{Module decomposition, responsibilities and public interfaces}
+\label{tab:modules}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{C{1.1cm}L{2.3cm}L{5.3cm}X}
+\toprule
+编号 & 模块 & 主要职责 & 对外接口 \\
+\midrule
+1 & 链表核心\newline ChainCore & 结点与多项式的存储表示；有序插入与同类项合并；尾部追加；取反、清空、计数与次数查询；深拷贝与移动语义 & \term{insert}、\term{append}、\term{negate}、\term{clear}、\term{degree}、\term{leadCoef}、\term{begin} \\
+2 & 运算解析\newline CalcParse & 加法、减法、乘法、长除法；全角归一化；表达式解析；规范化格式化输出 & \file{polyAdd}、\file{polySub}、\file{polyMul}、\file{polyDiv}、\file{parsePoly}、\term{toString} \\
+3 & 界面集成\newline UIInteg & 窗口与控件创建、DPI 缩放、消息分发、按钮调度、异常捕获与状态显示、双入口启动 & \file{doOperation}、\file{WndProc}、\file{RunApp} \\
+4 & 演示控制器\newline Demo Driver & 读取演示数据、注入输入、触发按钮、回收结果、批量写入结果文件 & 独立进程，无代码级接口 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+模块之间的接口契约可概括为三点：
+
+\begin{enumerate}
+  \item \textbf{值语义传递}：\file{polyAdd} 等运算函数接受 \term{const Poly\&} 参数并返回新的 \term{Poly} 对象；\term{Poly} 完整实现拷贝构造、移动构造、拷贝赋值、移动赋值与析构，调用方无需管理结点生命周期。
+  \item \textbf{只读遍历}：\term{Poly::begin()} 返回 \term{const Term*}，上层只能读取链表内容；任何结构性修改必须经由 \term{insert} 或 \term{append}，从而在接口层面保证不变量不被绕过。
+  \item \textbf{异常报错}：解析与运算失败时抛出 \term{PolyError}，异常对象携带可直接显示的中文错误说明；界面层只需在统一位置捕获并呈现，无需了解错误产生的具体算法细节。
+\end{enumerate}
+
+\section{数据流、控制流与错误处理 / Data Flow, Control Flow and Error Handling}
+
+\subsection{数据主链}
+
+程序处理一次用户请求时，数据沿图~\ref{fig:dataflow} 所示的主链流动：输入框中的原始文本首先经过全角字符归一化，再由解析器按“符号—系数—变量—指数”的顺序扫描并调用有序插入建立链表；运算阶段在链表之上完成四则计算并产生新的 \term{Poly} 值对象；最后经格式化器转换为按指数降序排列的规范文本，写回结果区。
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[node distance=0.62cm,
+  n/.style={draw=accent!55, fill=accentlight, rounded corners=3pt, align=center, font=\footnotesize, minimum width=8.6cm, minimum height=0.72cm, inner sep=4pt},
+  e/.style={draw=palRed!80!black, fill=palRed!12, rounded corners=3pt, align=center, font=\footnotesize, minimum width=5.4cm, minimum height=0.72cm, inner sep=4pt},
+  a/.style={-{Stealth[length=2.0mm]}, line width=0.7pt, draw=accent!80!black}
+]
+  \node[n] (t1) {输入框文本（多项式 $P$、$Q$）\quad / \quad Text input};
+  \node[n, below=of t1] (t2) {\term{normalizeInput}：全角字符归一化 \quad / \quad Full-width normalization};
+  \node[n, below=of t2] (t3) {\term{parsePoly}：词法与语法扫描 \quad / \quad Lexical and syntax scanning};
+  \node[n, below=of t3] (t4) {\term{Poly} 链表：按指数升序存储并合并同类项 \quad / \quad Sorted linked list};
+  \node[n, below=of t4] (t5) {四则运算：\term{polyAdd / polySub / polyMul / polyDiv}};
+  \node[n, below=of t5] (t6) {\term{toString}：按指数降序规范化格式化 \quad / \quad Formatting};
+  \node[n, below=of t6] (t7) {结果区文本 \quad / \quad Result text};
+
+  \node[e, right=1.0cm of t3] (err1) {\term{PolyError}：解析错误};
+  \node[e, right=1.0cm of t5] (err2) {\term{PolyError}：除数为零等};
+
+  \foreach \u/\v in {t1/t2,t2/t3,t3/t4,t4/t5,t5/t6,t6/t7} \draw[a] (\u) -- (\v);
+  \draw[a, draw=palRed!80!black, dashed] (t3.east) -- (err1.west);
+  \draw[a, draw=palRed!80!black, dashed] (t5.east) -- (err2.west);
+  \draw[a, draw=palRed!80!black, dashed] (err1.south) -- ++(0,-0.35) -| (t7.east);
+  \draw[a, draw=palRed!80!black, dashed] (err2.south) -- ++(0,-0.35) -| (t7.east);
+\end{tikzpicture}
+\end{adjustbox}
+\bicaption{数据主链与错误汇聚路径}{Primary data pipeline and error convergence paths}
+\label{fig:dataflow}
+\end{figure}
+
+\subsection{控制流}
+
+界面采用事件驱动模型：主程序完成窗口类注册与主窗口创建后进入消息循环，由系统在用户操作发生时投递消息。窗口回调函数 \file{WndProc} 处理三类核心消息：窗口创建消息触发控件初始化；命令消息在按钮被点击时调用唯一的调度入口 \file{doOperation}；窗口销毁消息释放 GDI 资源并结束消息循环。所有按钮操作都汇聚到 \file{doOperation} 这一出口，使解析、运算与异常处理逻辑保持一致。
+
+\subsection{错误处理}
+
+系统的错误处理遵循“核心层检测并描述、界面层统一呈现”的分工。核心层在词法/语法检查、指数范围检查与除零检查中发现异常后抛出 \term{PolyError}；\file{doOperation} 在统一的 \term{try/catch} 块中捕获该异常，将其消息以红色显示于状态栏，并触发系统提示音。窗口在错误发生后保持可用，用户可直接修改输入并重试。
+
+需要说明的是，\term{PolyError} 属于程序可预期的业务错误，与内存分配失败、Win32 调用失败等系统级错误在语义上区分；后者由 \term{catch (...)} 兜底处理，统一提示“发生未知错误”。各错误分支的完整列表见第~\ref{sec:parser} 节。
