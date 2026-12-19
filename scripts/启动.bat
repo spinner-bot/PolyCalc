@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "EXE=PolyCalc.exe"
 
@@ -33,12 +33,12 @@ goto build_gpp
 
 :build_msvc
 call "%VSDEVCMD%" -arch=x64 -host_arch=x64 >nul 2>nul
-cl /nologo /EHsc /std:c++17 /utf-8 /Fo"%TEMP%\polycalc_build.obj" main.cpp /link /SUBSYSTEM:WINDOWS /OUT:"%EXE%"
+cl /nologo /EHsc /std:c++17 /utf-8 /Fo"%TEMP%\polycalc_build.obj" src\main.cpp /link /SUBSYSTEM:WINDOWS /OUT:"%EXE%"
 if errorlevel 1 goto build_failed
 goto run
 
 :build_gpp
-g++ -std=c++17 main.cpp -o "%EXE%" -mwindows
+g++ -std=c++17 src\main.cpp -o "%EXE%" -mwindows
 if errorlevel 1 goto build_failed
 goto run
 
