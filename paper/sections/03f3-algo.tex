@@ -1,0 +1,89 @@
+% ============================================================================
+% 技术报告 3：核心算法
+% ============================================================================
+\subsubsection{核心算法}
+
+\paragraph{（1）加法：有序链表的双指针归并}
+
+\file{polyAdd} 的前提是两个输入链表都按指数严格升序（不变量 I1），因此可以像归并排序的“归并”步骤那样，用两个只读游标 $p$、$q$ 从表头同步扫描：每次把指数较小的项追加到结果；指数相等时合并为一颗新项，系数和落入 $kEps$ 则跳过不追加；某一方走完后，把另一方的剩余段整体接入。整个算法对 $p$、$q$ 各只前进 $O(m)$、$O(n)$ 步，\term{append} 为 $O(1)$，因此时间 $O(m+n)$，空间 $O(m+n)$（结果链表）。
+
+以 $a=1+x$、$b=2x+x^2$ 为例，过程如下：
+
+\begin{center}
+\begin{tabular}{C{1.1cm}C{1.1cm}C{1.1cm}L{6.2cm}}
+\toprule
+$p$ 指向 & $q$ 指向 & 结果追加 & 说明 \\
+\midrule
+$1$（指数 0） & $2x$（指数 1） & $1$ & $0<1$，追加 $p$ 并推进 $p$ \\
+$x$（指数 1） & $2x$（指数 1） & $3x$ & 指数相等，合并系数 $1+2=3$，两游标同时推进 \\
+表尾（空） & $x^2$（指数 2） & $x^2$ & $q$ 剩余段整体追加 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+最终结果 $1+3x+x^2$，与直接计算一致。若第二步的两系数互为相反数（例如 $b=-x+x^2$），系数和为 0，该步不追加，结果中不会出现一次项——这就是答辩问题二中“加法抵消”的实现路径。
+
+\paragraph{（2）减法：复用加法的组合设计}
+
+\file{polySub} 没有另写一套归并逻辑，而是“先取反、再相加”：
+
+\begin{lstlisting}[language=C++,caption={\texttt{polySub} 的实现}]
+static Poly polySub(const Poly& a, const Poly& b) {
+    Poly negB = b;           // 深拷贝 b，两个对象互不影响
+    negB.negate();           // 副本系数全部取反，得到 -b
+    return polyAdd(a, negB); // 复用加法：a + (-b)
+}
+\end{lstlisting}
+
+这一设计有三点值得说明：其一，减法与加法共享同一份归并代码，减少了出错面；其二，\term{b} 是 \term{const} 引用，必须先在副本上取反，这里正是拷贝构造的一次实际使用；其三，复杂度仍为 $O(m+n)$，额外的 $O(n)$ 拷贝与取反不改变量级。
+
+\paragraph{（3）乘法：逐项相乘与有序插入}
+
+乘法依据分配律，对 $a$ 的每一项 $p$ 与 $b$ 的每一项 $q$ 计算 \term{insert(p->coef * q->coef, p->exp + q->exp)}。需要注意：乘积项的产生顺序\textbf{不是}按指数有序的（例如 $(1+x)(1+x^2)$ 依次产生 $1$、$x^2$、$x$、$x^3$），因此不能使用 \term{append}，必须使用 \term{insert} 在结果链表中找到正确位置并合并同类项；合并后系数为零时，\term{insert} 内部的 \term{removeNode} 自动删除该结点。
+
+以 $(x+1)(x-1)$ 为例：双重循环依次产生 $+x^2$、$-x$、$+x$、$-1$；当处理到 $+x$ 时，\term{insert} 命中先前插入的 $-x$，系数 $-1+1=0$，结点被删除；最终结果 $x^2-1$。
+
+复杂度分析：设结果项数为 $r\le mn$，每次 \term{insert} 最坏需扫描当前结果链表 $O(r)$，因此最坏时间为 $O(mn\cdot r)\le O(m^2n^2)$；对于课程设计常见的几十项以内的多项式，这一上界完全可接受，而批量演示中的 100 项乘 100 项等用例也实测在可接受时间内完成。若要进一步优化，可以把“逐项 \term{insert}”替换为“按指数归并的数组累加再一次建表”，把乘法降到 $O(mn + r\log r)$ 或 $O(mn)$ 量级，这属于可扩展方向而非当前实现必须解决的问题。
+
+\paragraph{（4）除法：多项式长除法}
+
+多项式除法的数学依据是带余除法：对任意 $A$、$B$（$B\ne 0$），存在唯一的商 $Q$ 与余 $R$ 使 $A=B\cdot Q+R$ 且 $\deg(R)<\deg(B)$。程序采用“逐项消去最高次项”的长除法：
+
+\begin{lstlisting}[language=C++,caption={\texttt{polyDiv} 的算法框架}]
+static void polyDiv(const Poly& a, const Poly& b, Poly& quotient, Poly& remainder) {
+    if (b.isZero()) throw PolyError{L"除式 Q 为零多项式，不能进行除法运算。"};
+    quotient = Poly();
+    remainder = a;                                  // 深拷贝被除式
+    while (!remainder.isZero() && remainder.degree() >= b.degree()) {
+        const double c = remainder.leadCoef() / b.leadCoef();
+        const int    e = remainder.leadExp() - b.leadExp();
+        if (std::fabs(c) < kEps) break;
+        quotient.insert(c, e);
+        Poly monomial; monomial.insert(c, e);       // 单项式 c*x^e
+        Poly product = polyMul(b, monomial);        // B * (c*x^e)
+        remainder = polySub(remainder, product);    // R -= B * (c*x^e)
+    }
+}
+\end{lstlisting}
+
+\textbf{正确性。}每轮选 $e=\deg(R)-\deg(B)$、$c=\mathrm{lead}(R)/\mathrm{lead}(B)$，则 $R-c\,x^e B$ 的最高次项被精确消去（在浮点误差阈值内），因此循环维护了等式 $A = B\cdot(\text{当前商}) + R$。循环结束时或 $R=0$，或 $\deg(R)<\deg(B)$，两种情形都满足带余除法的结论。
+
+\textbf{终止性。}每轮之后余式次数严格下降（至少减 1），而次数是非负整数，因此最多经过 $\deg(A)-\deg(B)+1$ 轮循环必然停止。程序另外维护了一个迭代计数器 \term{guard}，超过 200000 次即抛出异常，用于防御极端输入（次数差距极大或浮点残差导致本应消去的项没有消干净）造成的长时间运行。这一“数学上可证终止，工程上再加护栏”的做法，在答辩中也是值得说明的稳健性设计。
+
+\textbf{边界情形。}除数为零在入口即被拦截；整除时 \file{doOperation} 会在余式后标注“（整除）”；被除式次数小于除式次数时循环一次也不执行，直接得到“商 0、余式等于被除式”。界面在除法结果后自动附带一次回代验证 $Q\times\text{商}+\text{余}$，便于现场核对。
+
+\paragraph{（5）结果格式化：从链表到规范文本}
+
+\term{Poly::toString} 需要把升序链表按\textbf{降序}输出为人类可读的表达式。由于链表只能单向遍历，程序采用“先收集、再逆序”的办法：把每个结点的指针压入一个 \texttt{std::vector<const Term*>}，然后自后向前遍历该数组。这样不用为了输出而修改链表结构或额外增加 \term{prev} 指针。
+
+格式化规则与题目“细节问题”对应：
+
+\begin{itemize}
+  \item 零多项式（\term{head\_ == nullptr}）直接输出字符串 \texttt{0}；
+  \item \textbf{首项只输出负号，正号省略}；其余各项前面统一加“ + ”或“ - ”；
+  \item 系数绝对值通过 \texttt{\%.10g} 格式化，自动去掉多余的 0（$2.0\to2$，$0.5\to0.5$）；
+  \item 指数为 0 时只输出系数；指数为 1 时输出“x”而不写“x\^{}1”；系数绝对值为 1 且指数大于 0 时省略系数 1（输出“x\^{}2”而非“1x\^{}2”）；
+  \item 负系数取绝对值后再交给单项格式化，符号由外层统一拼接，避免出现“+ -2x”或“--x”这样的重复符号。
+\end{itemize}
+
+上述规则在 \file{termToStr} 与 \term{Poly::toString} 中分工完成：前者负责“不含符号的单项正文”，后者负责符号、分隔与顺序。最终效果见第~\ref{fig:ui-show} 节截图中的规范化输出。
