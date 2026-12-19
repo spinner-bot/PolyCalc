@@ -14,13 +14,26 @@
 
 本报告内容对应仓库标签 \texttt{v1.0-report} 所指向的提交。仓库采用逐文件、小步提交的方式维护，每一次提交对应一项相对独立的修改；若需核对某一章节所述功能或某组测试数据，可依据表~\ref{tab:repo-map} 在仓库中定位相应文件。
 
+\section{复现步骤 / Reproduction Steps}
+
+在 Windows 11 与 C++17 编译环境（MSVC 或 MinGW-w64）下，可按以下顺序复现本报告的实验结果：
+
+\begin{enumerate}
+  \item \textbf{构建并运行主程序}：双击 \file{scripts/启动.bat}，脚本自动探测编译器并生成 \file{PolyCalc.exe}；
+  \item \textbf{运行核心测试}：使用 MSVC 在仓库根目录编译并执行 \file{tools/test_core.cpp}，程序将输出各测试套件的通过情况并写入 \file{results/test\_summary.csv}；
+  \item \textbf{运行性能基准}：以同样方式编译执行 \file{tools/benchmark.cpp}，生成 \file{results/benchmark.csv}；
+  \item \textbf{编译报告}：进入 \file{paper/} 目录，使用 XeLaTeX 连续编译 \file{main.tex} 两遍，生成与本文一致的 PDF 文档。
+\end{enumerate}
+
 \section{仓库内容与报告对应关系 / Repository Contents and Report Mapping}
 
+仓库目录与报告章节的对应关系如表~\ref{tab:repo-map} 所示。
+
 \begin{table}[H]
-\centering
+\centering\small
 \bicaption{仓库目录与报告章节的对应关系}{Mapping between repository contents and report chapters}
 \label{tab:repo-map}
-\renewcommand{\arraystretch}{1.45}
+\renewcommand{\arraystretch}{1.25}
 \begin{tabularx}{\textwidth}{L{5.5cm}L{3.0cm}X}
 \toprule
 仓库路径 / Path & 对应章节 / Chapter & 说明 / Description \\
@@ -38,16 +51,5 @@
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\section{复现步骤 / Reproduction Steps}
-
-在 Windows 11 与 C++17 编译环境（MSVC 或 MinGW-w64）下，可按以下顺序复现本报告的实验结果：
-
-\begin{enumerate}
-  \item \textbf{构建并运行主程序}：双击 \file{scripts/启动.bat}，脚本自动探测编译器并生成 \file{PolyCalc.exe}；
-  \item \textbf{运行核心测试}：使用 MSVC 在仓库根目录编译并执行 \file{tools/test_core.cpp}，程序将输出各测试套件的通过情况并写入 \file{results/test\_summary.csv}；
-  \item \textbf{运行性能基准}：以同样方式编译执行 \file{tools/benchmark.cpp}，生成 \file{results/benchmark.csv}；
-  \item \textbf{编译报告}：进入 \file{paper/} 目录，使用 XeLaTeX 连续编译 \file{main.tex} 两遍，生成与本文一致的 PDF 文档。
-\end{enumerate}
 
 表~\ref{tab:repo-map} 中列出的全部文件均处于版本管理之下，报告正文给出的接口说明、复杂度分析与基准数据均可由仓库中的源码与原始数据直接核对。
