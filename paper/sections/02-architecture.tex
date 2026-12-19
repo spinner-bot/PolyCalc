@@ -23,53 +23,52 @@
 \centering
 \begin{adjustbox}{max width=\textwidth}
 \begin{tikzpicture}[x=1cm,y=1cm, font=\small,
-  band/.style={draw=accent!35, fill=accentlight, rounded corners=5pt, minimum width=10.8cm, minimum height=1.55cm},
-  layerlabel/.style={font=\footnotesize\heiti\bfseries, text=accent, anchor=west},
-  mbox/.style={draw=#1!75!black, fill=#1!15, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=4pt},
-  ext/.style={draw=palGray!80!black, fill=palGray!12, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.95cm, inner sep=4pt},
-  arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent!80!black},
-  darr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent!80!black, dashed}
+  band/.style={draw=accent!35, fill=accentlight, rounded corners=5pt, minimum width=11.6cm, minimum height=1.9cm},
+  layerlabel/.style={font=\footnotesize\heiti\bfseries, text=accent, anchor=east},
+  mbox/.style={draw=#1!75!black, fill=#1!15, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.92cm, inner sep=5pt},
+  ext/.style={draw=palGray!80!black, fill=palGray!12, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.92cm, inner sep=5pt},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent!85!black},
+  darr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent!85!black, dashed}
 ]
-  % 三个层次背景带
-  \node[band] at (0,4.0) {};
-  \node[band] at (0,2.0) {};
-  \node[band] at (0,0.0) {};
-  \node[layerlabel] at (-5.25,4.62) {界面集成层 \ UIInteg};
-  \node[layerlabel] at (-5.25,2.62) {运算解析层 \ CalcParse};
-  \node[layerlabel] at (-5.25,0.62) {链表核心层 \ ChainCore};
+  % 三层背景带
+  \node[band] at (0,4.5) {};
+  \node[band] at (0,2.25) {};
+  \node[band] at (0,0) {};
+  \node[layerlabel] at (5.55,5.17) {界面集成层 \ UIInteg};
+  \node[layerlabel] at (5.55,2.92) {运算解析层 \ CalcParse};
+  \node[layerlabel] at (5.55,0.67) {链表核心层 \ ChainCore};
 
-  % 界面层
-  \node[mbox=palBlue, minimum width=3.5cm] (uiwin) at (-3.35,3.85) {窗口与消息循环\\ \term{WndProc / RunApp}};
-  \node[mbox=palBlue, minimum width=5.2cm] (uiact) at (1.55,3.85) {操作调度与异常处理\\ \term{doOperation / try-catch}};
+  % 界面集成层
+  \node[mbox=palBlue, minimum width=3.2cm] (uiwin) at (-3.8,4.4) {窗口与消息循环\\ \term{WndProc / RunApp}};
+  \node[mbox=palBlue, minimum width=5.0cm] (uiact) at (1.35,4.4) {操作调度与异常处理\\ \term{doOperation / try-catch}};
 
   % 运算解析层
-  \node[mbox=palGreen, minimum width=3.5cm] (parse) at (-3.35,1.85) {解析与格式化\\ \term{parsePoly / toString}};
-  \node[mbox=palGreen, minimum width=5.2cm] (math) at (1.55,1.85) {多项式四则运算\\ \term{polyAdd / Sub / Mul / Div}};
+  \node[mbox=palGreen, minimum width=3.2cm] (parse) at (-3.8,2.15) {解析与格式化\\ \term{parsePoly / toString}};
+  \node[mbox=palGreen, minimum width=5.0cm] (math) at (1.35,2.15) {多项式四则运算\\ \term{polyAdd / Sub / Mul / Div}};
 
   % 链表核心层
-  \node[mbox=palOrange, minimum width=2.9cm] (adt) at (-3.75,-0.15) {结点与 ADT\\ \term{Term / Poly}};
-  \node[mbox=palOrange, minimum width=3.1cm] (prim) at (-0.55,-0.15) {写入原语\\ \term{insert / append / removeNode}};
-  \node[mbox=palOrange, minimum width=2.6cm] (mem) at (2.65,-0.15) {内存管理\\ \term{clear / 拷贝 / 移动}};
+  \node[mbox=palOrange, minimum width=2.4cm] (adt) at (-4.15,-0.1) {结点与 ADT\\ \term{Term / Poly}};
+  \node[mbox=palOrange, minimum width=3.2cm] (prim) at (-0.8,-0.1) {写入原语\\ \term{insert / append / removeNode}};
+  \node[mbox=palOrange, minimum width=2.4cm] (mem) at (2.5,-0.1) {内存管理\\ \term{clear / 拷贝 / 移动}};
 
   % 外部：演示控制器与数据文件
-  \node[ext, minimum width=3.0cm] (demo) at (7.75,3.85) {演示控制器 Demo Driver\\ \file{import_demo.exe}};
-  \node[ext, minimum width=2.9cm] (data) at (7.75,5.45) {演示数据\\ \file{data/演示数据.txt}};
-  \node[ext, minimum width=2.9cm] (out) at (7.75,2.25) {批量结果\\ \file{批量结果.txt}};
+  \node[ext, minimum width=3.0cm] (demo) at (8.6,4.4) {演示控制器 Demo Driver\\ \file{import_demo.exe}};
+  \node[ext, minimum width=3.0cm] (data) at (8.6,6.35) {演示数据\\ \file{data/演示数据.txt}};
+  \node[ext, minimum width=3.0cm] (out) at (8.6,2.45) {批量结果\\ \file{批量结果.txt}};
 
   % 层间调用关系
   \draw[arr] (uiwin.south) -- node[left, font=\scriptsize] {调用 / Calls} (parse.north);
   \draw[arr] (uiact.south) -- node[right, font=\scriptsize] {调用 / Calls} (math.north);
   \draw[arr] (parse.south) -- node[left, font=\scriptsize] {调用 / Calls} (adt.north);
   \draw[arr] (math.south) -- node[right, font=\scriptsize] {调用 / Calls} (prim.north);
-  \draw[arr] (math.south west) -- (adt.north east);
 
   % 演示控制器交互（跨进程消息）
   \draw[arr] (data) -- (demo);
   \draw[arr] (demo) -- (out);
-  \draw[darr] (demo.west) -- node[above, font=\scriptsize, align=center] {窗口消息\\ Window messages} (uiact.east);
+  \draw[darr] (demo.west) -- node[above, font=\scriptsize, align=center] {窗口消息\\Window messages} (uiact.east);
 
   % 单向依赖说明
-  \node[font=\scriptsize, text=accent!80!black, anchor=west] at (-5.25,-1.1)
+  \node[font=\scriptsize, text=accent!80!black, anchor=north] at (0,-1.45)
     {依赖方向：界面集成 $\rightarrow$ 运算解析 $\rightarrow$ 链表核心（单向向下；演示控制器经操作系统消息机制与主程序交互）};
 \end{tikzpicture}
 \end{adjustbox}
@@ -94,7 +93,7 @@
 \centering
 \bicaption{模块划分、职责与对外接口}{Module decomposition, responsibilities and public interfaces}
 \label{tab:modules}
-\renewcommand{\arraystretch}{1.35}
+\renewcommand{\arraystretch}{1.5}
 \begin{tabularx}{\textwidth}{C{1.1cm}L{2.3cm}L{5.3cm}X}
 \toprule
 编号 & 模块 & 主要职责 & 对外接口 \\
@@ -119,32 +118,33 @@
 
 \subsection{数据主链}
 
-程序处理一次用户请求时，数据沿图~\ref{fig:dataflow} 所示的主链流动：输入框中的原始文本首先经过全角字符归一化，再由解析器按“符号—系数—变量—指数”的顺序扫描并调用有序插入建立链表；运算阶段在链表之上完成四则计算并产生新的 \term{Poly} 值对象；最后经格式化器转换为按指数降序排列的规范文本，写回结果区。
+程序处理一次用户请求时，数据沿图~\ref{fig:dataflow} 所示的主链流动：输入框中的原始文本首先经过全角字符归一化，再由解析器按“符号—系数—变量—指数”的顺序扫描并调用有序插入建立链表；运算阶段在链表之上完成四则计算并产生新的 \term{Poly} 值对象；最后经格式化器转换为按指数降序排列的规范文本，写回结果区。解析与运算中可预期的错误统一通过 \term{PolyError} 汇聚到状态栏显示。
 
 \begin{figure}[htbp]
 \centering
 \begin{adjustbox}{max width=\textwidth}
-\begin{tikzpicture}[node distance=0.62cm,
-  n/.style={draw=accent!55, fill=accentlight, rounded corners=3pt, align=center, font=\footnotesize, minimum width=8.6cm, minimum height=0.72cm, inner sep=4pt},
-  e/.style={draw=palRed!80!black, fill=palRed!12, rounded corners=3pt, align=center, font=\footnotesize, minimum width=5.4cm, minimum height=0.72cm, inner sep=4pt},
+\begin{tikzpicture}[
+  n/.style={draw=accent!55, fill=accentlight, rounded corners=3pt, align=center, font=\footnotesize, minimum width=8.4cm, minimum height=0.85cm, inner sep=5pt},
+  e/.style={draw=palRed!80!black, fill=palRed!12, rounded corners=3pt, align=center, font=\footnotesize, minimum width=4.0cm, minimum height=0.85cm, inner sep=5pt},
   a/.style={-{Stealth[length=2.0mm]}, line width=0.7pt, draw=accent!80!black}
 ]
-  \node[n] (t1) {输入框文本（多项式 $P$、$Q$）\quad / \quad Text input};
-  \node[n, below=of t1] (t2) {\term{normalizeInput}：全角字符归一化 \quad / \quad Full-width normalization};
-  \node[n, below=of t2] (t3) {\term{parsePoly}：词法与语法扫描 \quad / \quad Lexical and syntax scanning};
-  \node[n, below=of t3] (t4) {\term{Poly} 链表：按指数升序存储并合并同类项 \quad / \quad Sorted linked list};
-  \node[n, below=of t4] (t5) {四则运算：\term{polyAdd / polySub / polyMul / polyDiv}};
-  \node[n, below=of t5] (t6) {\term{toString}：按指数降序规范化格式化 \quad / \quad Formatting};
-  \node[n, below=of t6] (t7) {结果区文本 \quad / \quad Result text};
+  \node[n] (t1) at (0,0) {输入框文本（多项式 $P$、$Q$）\quad / \quad Text input};
+  \node[n] (t2) at (0,-1.3) {\term{normalizeInput}：全角字符归一化 \quad / \quad Full-width normalization};
+  \node[n] (t3) at (0,-2.6) {\term{parsePoly}：词法与语法扫描 \quad / \quad Lexical and syntax scanning};
+  \node[n] (t4) at (0,-3.9) {\term{Poly} 链表：按指数升序存储并合并同类项 \quad / \quad Sorted linked list};
+  \node[n] (t5) at (0,-5.2) {四则运算：\term{polyAdd / polySub / polyMul / polyDiv}};
+  \node[n] (t6) at (0,-6.5) {\term{toString}：按指数降序规范化格式化 \quad / \quad Formatting};
+  \node[n] (t7) at (0,-7.8) {结果区文本 \quad / \quad Result text};
 
-  \node[e, right=1.0cm of t3] (err1) {\term{PolyError}：解析错误};
-  \node[e, right=1.0cm of t5] (err2) {\term{PolyError}：除数为零等};
+  \node[e] (err1) at (7.2,-2.6) {\term{PolyError}：解析错误\\Parse error};
+  \node[e] (err2) at (7.2,-5.2) {\term{PolyError}：除数为零等\\Arithmetic error};
+  \node[e] (errs) at (7.2,-8.3) {状态栏红色错误提示\\Red error message in status bar};
 
-  \foreach \u/\v in {t1/t2,t2/t3,t3/t4,t4/t5,t5/t6,t6/t7} \draw[a] (\u) -- (\v);
+  \foreach \u/\v in {t1/t2, t2/t3, t3/t4, t4/t5, t5/t6, t6/t7} \draw[a] (\u) -- (\v);
   \draw[a, draw=palRed!80!black, dashed] (t3.east) -- (err1.west);
   \draw[a, draw=palRed!80!black, dashed] (t5.east) -- (err2.west);
-  \draw[a, draw=palRed!80!black, dashed] (err1.south) -- ++(0,-0.35) -| (t7.east);
-  \draw[a, draw=palRed!80!black, dashed] (err2.south) -- ++(0,-0.35) -| (t7.east);
+  \draw[a, draw=palRed!80!black, dashed] (err1.east) -- (9.7,-2.6) -- (9.7,-8.3) -- (errs.east);
+  \draw[a, draw=palRed!80!black, dashed] (err2.east) -- (9.7,-5.2);
 \end{tikzpicture}
 \end{adjustbox}
 \bicaption{数据主链与错误汇聚路径}{Primary data pipeline and error convergence paths}
